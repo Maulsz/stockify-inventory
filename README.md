@@ -1,0 +1,2374 @@
+# Stockify — Inventory Management System
+
+> Dashboard sederhana untuk mengelola inventaris barang, dibangun dengan HTML, CSS, dan Vanilla JavaScript.
+> Project ini adalah bagian dari portfolio sekaligus **modul belajar JavaScript pribadi**.
+
+---
+
+## Daftar Isi
+
+- [A. Project Overview](#a-project-overview)
+- [B. How to Run](#b-how-to-run)
+- [C. Project Structure](#c-project-structure)
+- [D. JavaScript Learning Materials](#d-javascript-learning-materials)
+- [E. Understanding the Application Flow](#e-understanding-the-application-flow)
+- [F. TODO Learning Guide](#f-todo-learning-guide)
+- [G. Documentation Maintenance](#g-documentation-maintenance)
+- [H. Implementation Notes](#h-implementation-notes)
+
+---
+
+## A. Project Overview
+
+**Stockify** adalah aplikasi web untuk mencatat barang di gudang atau toko: nama barang, kategori, harga, dan jumlah stok. Dari dashboard, pengguna bisa langsung melihat produk mana yang stoknya hampir habis.
+
+**Tujuan project**
+
+1. Menjadi project portfolio dengan tampilan profesional dan fitur yang benar-benar berfungsi.
+2. Menjadi media latihan JavaScript: menggabungkan function, conditional, array, object, dan DOM dalam satu aplikasi nyata.
+
+**Teknologi**
+
+| Teknologi | Kegunaan |
+|---|---|
+| HTML5 | Struktur halaman (semantic HTML) |
+| CSS3 | Tampilan, layout (Grid & Flexbox), responsive |
+| Vanilla JavaScript | Logika aplikasi, tanpa framework atau library |
+| localStorage | Penyimpanan data di browser (Level 7) |
+
+**Fitur yang direncanakan**
+
+| No | Fitur | Status |
+|---|---|---|
+| 1 | Dashboard overview | ✅ UI selesai |
+| 2 | Product list | ✅ Selesai (Level 1) |
+| 3 | Add new product | ⏳ Level 2 |
+| 4 | Delete product | ⏳ Level 3 |
+| 5 | Edit product | ⏳ Level 4 |
+| 6 | Search products | ⏳ Level 5 |
+| 7 | Filter by category | ⏳ Level 5 |
+| 8 | Total products statistics | ⏳ Level 6 |
+| 9 | Total stock statistics | ⏳ Level 6 |
+| 10 | Low stock indicator | 🟡 Badge selesai (Level 1), card di Level 6 |
+| 11 | Data tersimpan setelah refresh | ⏳ Level 7 |
+
+> Status saat ini: **HTML dan CSS sudah selesai. Level 1 (Display Products) selesai**, jadi tabel menampilkan produk lengkap dengan badge status. Statistik masih "—" dan tombol-tombol belum berfungsi. Semua itu akan dikerjakan di level berikutnya.
+
+---
+
+## B. How to Run
+
+### Cara 1: VS Code + Live Server (disarankan)
+
+1. Buka folder `stockify` di VS Code (**File → Open Folder**).
+2. Install extension **Live Server** (buat oleh Ritwick Dey) dari tab Extensions (`Ctrl + Shift + X`).
+3. Klik kanan `index.html`, lalu pilih **Open with Live Server**.
+4. Browser akan terbuka di alamat seperti `http://127.0.0.1:5500`.
+5. Setiap kali file disimpan (`Ctrl + S`), halaman akan reload otomatis.
+
+### Cara 2: Buka langsung
+
+Klik dua kali `index.html` untuk membukanya di browser. Cara ini cukup untuk Level 1–6. Live Server tetap lebih nyaman karena halaman reload otomatis.
+
+### Membuka Console (wajib selama belajar)
+
+Tekan **F12** (atau `Ctrl + Shift + I`), lalu buka tab **Console**. Di sini kamu akan melihat:
+
+- Pesan error berwarna merah, lengkap dengan nama file dan nomor barisnya.
+- Hasil `console.log()` yang kamu tulis.
+
+> **Kebiasaan yang baik:** setiap selesai menulis beberapa baris kode, simpan, lalu cek Console.
+
+### ⚠️ Jangan jalankan `script.js` dengan Node.js
+
+Jangan memakai tombol ▶ **Run Code** di VS Code atau perintah `node js/script.js`. Hasilnya pasti error:
+
+```
+ReferenceError: document is not defined
+```
+
+**Kenapa?** `document` (beserta `querySelector`, `addEventListener`, `localStorage`, dan sebagainya) adalah object yang **disediakan oleh browser**. Node.js menjalankan JavaScript tanpa browser dan tanpa halaman HTML, jadi `document` memang tidak ada. Error-nya muncul di baris `querySelector` pertama karena itu baris pertama yang memakai `document`. Setelah error, program berhenti, sehingga kode di bawahnya tidak dijalankan.
+
+**Solusi:** selalu jalankan lewat browser (Live Server), lalu lihat hasilnya di Console browser.
+
+---
+
+## C. Project Structure
+
+```
+stockify/
+├── index.html        → Struktur halaman: sidebar, cards, tabel, modal, dialog
+├── css/
+│   └── style.css     → Seluruh tampilan & responsive layout
+├── js/
+│   └── script.js     → Kerangka JavaScript: data, selector, TODO & clue
+├── assets/
+│   └── logo.svg      → Logo Stockify (sidebar & ikon tab browser)
+├── README.md         → Dokumentasi + modul belajar (file ini)
+└── AGENTS.md         → Panduan untuk AI assistant (konsep, aturan, & progres)
+```
+
+### `AGENTS.md`
+
+Panduan untuk AI assistant yang membantu project ini. Isinya: konsep project, pembagian peran (AI sebagai mentor dan tidak mengerjakan logika JavaScript), aturan bahasa, konvensi kode, dan **status progres terkini**. Dengan file ini, AI atau model mana pun bisa langsung melanjutkan dari titik terakhir.
+
+### `index.html`
+
+Berisi seluruh komponen UI. Elemen yang akan diakses JavaScript punya `id` yang jelas:
+
+| Elemen | ID | Dipakai di |
+|---|---|---|
+| Isi tabel | `#product-table-body` | Level 1 |
+| Teks jumlah produk | `#product-count` | Level 5 |
+| Empty state | `#empty-state` | Level 5 |
+| Card statistik | `#total-products`, `#total-stock`, `#low-stock-count`, `#inventory-value` | Level 6 |
+| Search & filter | `#search-input`, `#category-filter` | Level 5 |
+| Tombol Add Product | `#add-product-btn` | Level 2 |
+| Modal form | `#product-modal`, `#modal-title`, `#close-modal-btn`, `#cancel-modal-btn` | Level 2 & 4 |
+| Form & input | `#product-form`, `#product-name`, `#product-category`, `#product-price`, `#product-stock`, `#form-error`, `#submit-product-btn` | Level 2 & 4 |
+| Dialog hapus | `#confirm-modal`, `#confirm-message`, `#cancel-delete-btn`, `#confirm-delete-btn` | Level 3 |
+| Notifikasi | `#toast` | Helper |
+
+Di atas `<tbody>` ada **komentar berisi contoh struktur satu baris tabel**. Struktur itulah yang harus dihasilkan JavaScript di Level 1.
+
+### `css/style.css`
+
+Dibagi menjadi 16 bagian bernomor (lihat daftar isi di baris paling atas file). Hal penting untuk JavaScript:
+
+- Modal tampil jika punya class **`is-open`**.
+- Toast tampil jika punya class **`is-visible`**.
+- Badge punya tiga warna: **`badge-success`**, **`badge-warning`**, **`badge-danger`**.
+- Atribut `hidden` selalu menyembunyikan elemen.
+
+Jadi **JavaScript tidak perlu mengubah style secara langsung**. Cukup menambah atau menghapus class. Ini adalah pemisahan tugas yang baik: CSS mengatur tampilan, JavaScript mengatur kapan tampilan itu berubah.
+
+### `js/script.js`
+
+Kerangka yang sudah berisi:
+
+1. **Dummy data** `products` (8 produk) dan konstanta `LOW_STOCK_LIMIT`, `STORAGE_KEY`.
+2. **State**: `productIdToDelete`, `editingProductId`.
+3. **DOM selectors**: semua elemen sudah diambil dengan `querySelector`.
+4. **Helper siap pakai**: `formatCurrency()` dan `showToast()` (penjelasannya ada di [D.31](#31-helper-siap-pakai)).
+5. **Function kosong** berisi TODO dan CLUE untuk Level 1–7.
+
+### `assets/`
+
+Tempat file gambar atau ikon. Saat ini berisi `logo.svg`, yang dipakai di sidebar dan sebagai favicon.
+
+---
+
+## D. JavaScript Learning Materials
+
+Semua materi di bawah ini akan dipakai di Stockify. Contoh kode **sengaja dibuat dengan data lain** (siswa, buah, dan sebagainya) supaya kamu tetap harus berpikir sendiri saat mengerjakan TODO.
+
+**Daftar materi**
+
+1. [Variables (let dan const)](#1-variables-let-dan-const)
+2. [Functions](#2-functions)
+3. [Parameters dan Arguments](#3-parameters-dan-arguments)
+4. [Return](#4-return)
+5. [Conditional Statements](#5-conditional-statements)
+6. [Arrays](#6-arrays)
+7. [Objects](#7-objects)
+8. [Array of Objects](#8-array-of-objects)
+9. [forEach()](#9-foreach)
+10. [map()](#10-map)
+11. [filter()](#11-filter)
+12. [find()](#12-find)
+13. [push()](#13-push)
+14. [Spread Operator](#14-spread-operator)
+15. [DOM Manipulation](#15-dom-manipulation)
+16. [querySelector()](#16-queryselector)
+17. [querySelectorAll()](#17-queryselectorall)
+18. [textContent dan innerHTML](#18-textcontent-dan-innerhtml)
+19. [addEventListener()](#19-addeventlistener)
+20. [Event Handling](#20-event-handling)
+21. [Form Input dan value](#21-form-input-dan-value)
+22. [Template Literals](#22-template-literals)
+23. [includes() dan String Methods](#23-includes-dan-string-methods)
+24. [Object Modification](#24-object-modification)
+25. [reduce()](#25-reduce)
+26. [localStorage](#26-localstorage)
+27. [JSON.stringify()](#27-jsonstringify)
+28. [JSON.parse()](#28-jsonparse)
+29. [classList](#29-classlist)
+30. [Data Attribute dan dataset](#30-data-attribute-dan-dataset)
+31. [Helper Siap Pakai](#31-helper-siap-pakai)
+
+---
+
+### 1. Variables (let dan const)
+
+**Pengertian**
+Variabel adalah "wadah" bernama untuk menyimpan nilai. JavaScript modern memakai `let` dan `const`.
+
+**Fungsi dan kegunaan**
+- `const` untuk nilai yang **tidak akan di-assign ulang**.
+- `let` untuk nilai yang **akan diganti** nanti.
+
+**Syntax**
+```javascript
+const namaVariabel = nilai;
+let namaVariabel = nilai;
+```
+
+**Contoh**
+```javascript
+const schoolName = "SMK Nusantara";
+let studentCount = 30;
+
+studentCount = 31;        // boleh, karena let
+// schoolName = "SMK Lain"; // ERROR: Assignment to constant variable
+```
+
+**Penjelasan baris demi baris**
+1. `const schoolName` menyimpan string yang tidak akan berubah.
+2. `let studentCount` menyimpan angka yang bisa berubah.
+3. `studentCount = 31` mengganti nilainya. Ini boleh karena variabelnya dibuat dengan `let`.
+4. Jika baris terakhir dijalankan, akan muncul error karena `const` tidak boleh di-assign ulang.
+
+**Penerapan di Stockify**
+```javascript
+const LOW_STOCK_LIMIT = 10;   // tidak pernah berubah
+let products = [ ... ];       // akan DIGANTI di Level 3 (filter) dan Level 7 (localStorage)
+let editingProductId = null;  // berubah-ubah sesuai produk yang diedit
+```
+Semua selector DOM memakai `const` karena elemennya tetap sama selama aplikasi berjalan.
+
+> **Catatan penting:** `const` pada array **tidak** berarti isinya tidak bisa diubah. `const arr = []; arr.push(1);` itu boleh. Yang dilarang hanya `arr = [...]` (mengganti array dengan array baru). Karena di Level 3 kita akan menulis `products = products.filter(...)`, `products` harus dibuat dengan `let`.
+
+**Kesalahan umum**
+- Memakai `var`. Gunakan `let`/`const` saja.
+- Membuat variabel dengan `const`, lalu mencoba meng-assign ulang.
+- Lupa `let`/`const` saat pertama kali membuat variabel.
+- Nama variabel tidak jelas seperti `x`, `data2`, `a`.
+
+---
+
+### 2. Functions
+
+**Pengertian**
+Function adalah kumpulan kode yang diberi nama dan bisa dijalankan kapan saja dengan memanggil namanya.
+
+**Fungsi dan kegunaan**
+- Menghindari penulisan kode yang sama berulang-ulang.
+- Memecah program besar menjadi bagian kecil yang punya tugas jelas.
+- Membuat kode mudah dibaca: nama function menjelaskan apa yang dilakukannya.
+
+**Syntax**
+```javascript
+// Membuat (mendeklarasikan) function
+function namaFunction() {
+  // kode
+}
+
+// Memanggil function
+namaFunction();
+```
+
+**Contoh**
+```javascript
+function greetUser() {
+  console.log("Welcome to the app!");
+}
+
+greetUser();
+greetUser();
+```
+
+**Penjelasan baris demi baris**
+1. `function greetUser()` membuat function bernama `greetUser`. Kode di dalamnya **belum dijalankan**.
+2. `console.log(...)` adalah isi function.
+3. `greetUser();` memanggil function, sehingga kodenya dijalankan dan menampilkan teks.
+4. Dipanggil dua kali, maka teks muncul dua kali.
+
+**Penerapan di Stockify**
+Setiap fitur dipecah menjadi function dengan satu tugas: `renderProducts()` menampilkan tabel, `addProduct()` menambah data, `deleteProduct()` menghapus data, dan seterusnya.
+
+**Kesalahan umum**
+- **Membuat function tapi lupa memanggilnya.** Ini sebabnya ada TODO 1.3 di bagian PROGRAM START.
+- Lupa tanda kurung saat memanggil: `greetUser` (tidak menjalankan apa-apa) dan `greetUser()` (menjalankan) itu berbeda.
+- Satu function mengerjakan terlalu banyak hal.
+
+---
+
+### 3. Parameters dan Arguments
+
+**Pengertian**
+- **Parameter**: nama variabel di dalam tanda kurung saat function **dibuat**.
+- **Argument**: nilai sebenarnya yang dikirim saat function **dipanggil**.
+
+**Fungsi dan kegunaan**
+Membuat satu function bisa bekerja dengan data yang berbeda-beda.
+
+**Syntax**
+```javascript
+function namaFunction(parameter1, parameter2) { ... }
+
+namaFunction(argument1, argument2);
+```
+
+**Contoh**
+```javascript
+function greetStudent(name, className) {
+  console.log("Hello " + name + " from " + className);
+}
+
+greetStudent("Budi", "XI RPL 1");
+greetStudent("Sari", "XI RPL 2");
+```
+
+**Penjelasan baris demi baris**
+1. `name` dan `className` adalah parameter, seperti variabel kosong yang menunggu diisi.
+2. Pemanggilan pertama: `name` = "Budi", `className` = "XI RPL 1".
+3. Pemanggilan kedua: function yang sama, nilai berbeda.
+
+**Penerapan di Stockify**
+```javascript
+function renderProducts(productList) { ... }
+```
+- Level 1: dipanggil dengan semua produk, `renderProducts(products)`.
+- Level 5: dipanggil dengan hasil pencarian, `renderProducts(hasilFilter)`.
+
+Satu function, dua kegunaan, karena memakai parameter.
+
+`deleteProduct(productId)` dan `openEditModal(productId)` juga menerima ID sebagai argument, supaya tahu produk **mana** yang diproses.
+
+**Kesalahan umum**
+- Urutan argument tertukar. Argument pertama selalu masuk ke parameter pertama.
+- Lupa mengirim argument, sehingga parameter bernilai `undefined`.
+- Mengira nama parameter harus sama dengan nama variabel yang dikirim. Tidak harus.
+
+---
+
+### 4. Return
+
+**Pengertian**
+`return` mengirim nilai **keluar** dari function ke tempat function itu dipanggil, lalu **langsung menghentikan** function.
+
+**Fungsi dan kegunaan**
+- Function bisa "menghasilkan" sesuatu (angka, string, object) yang dipakai di tempat lain.
+- Menghentikan function lebih awal, misalnya ketika ada error.
+
+**Syntax**
+```javascript
+function namaFunction() {
+  return nilai;
+}
+
+const hasil = namaFunction();
+```
+
+**Contoh**
+```javascript
+function calculateArea(width, height) {
+  return width * height;
+}
+
+const roomArea = calculateArea(4, 5);
+console.log(roomArea); // 20
+```
+
+**Penjelasan baris demi baris**
+1. Function menerima `width` dan `height`.
+2. `return width * height` menghitung 4 × 5 = 20, lalu mengirim 20 keluar.
+3. Nilai 20 disimpan ke `roomArea`.
+
+**Contoh return untuk menghentikan function**
+```javascript
+function sendMessage(text) {
+  if (text === "") {
+    console.log("Message is empty");
+    return;            // berhenti di sini
+  }
+  console.log("Sent: " + text); // tidak dijalankan kalau text kosong
+}
+```
+
+**Penerapan di Stockify**
+- `getStockStatus(stock)` → return object `{ label, className }`.
+- `getFormData()` → return object data form.
+- `validateProduct(data)` → return pesan error atau `""`.
+- `handleFormSubmit()` → memakai `return` untuk berhenti jika ada error.
+- `calculateTotalStock()` → return angka.
+
+**Kesalahan umum**
+- **Lupa menulis `return`**, sehingga function menghasilkan `undefined`. Ini sangat sering terjadi.
+- Menulis kode setelah `return` lalu bingung kenapa tidak jalan.
+- Membedakan `console.log` dan `return`: `console.log` hanya **menampilkan** di Console, sedangkan `return` **mengirim nilai** yang bisa dipakai kode lain.
+
+---
+
+### 5. Conditional Statements
+
+**Pengertian**
+Conditional membuat program mengambil keputusan: jalankan kode A **jika** kondisi benar, kode B jika salah.
+
+**Fungsi dan kegunaan**
+Menentukan status, memvalidasi input, memilih mode Add atau Edit, dan sebagainya.
+
+**Syntax**
+```javascript
+if (kondisi1) {
+  // jika kondisi1 true
+} else if (kondisi2) {
+  // jika kondisi1 false DAN kondisi2 true
+} else {
+  // jika semua kondisi false
+}
+```
+
+**Operator perbandingan dan logika**
+
+| Operator | Arti | Contoh |
+|---|---|---|
+| `===` | sama dengan (nilai & tipe) | `stock === 0` |
+| `!==` | tidak sama dengan | `id !== 3` |
+| `<` `>` `<=` `>=` | perbandingan angka | `stock <= 10` |
+| `&&` | DAN (keduanya harus true) | `a && b` |
+| `\|\|` | ATAU (salah satu true) | `a \|\| b` |
+| `!` | NOT (membalik true/false) | `!name` |
+
+**Contoh**
+```javascript
+function getGrade(score) {
+  if (score >= 90) {
+    return "A";
+  } else if (score >= 75) {
+    return "B";
+  } else {
+    return "C";
+  }
+}
+
+console.log(getGrade(95)); // "A"
+console.log(getGrade(80)); // "B"
+console.log(getGrade(60)); // "C"
+```
+
+**Penjelasan baris demi baris**
+1. Jika `score >= 90`, return "A" dan function selesai.
+2. Jika tidak, cek `score >= 75`.
+3. Jika semua gagal, masuk `else`.
+
+> **Urutan pengecekan sangat penting!** Coba tukar urutannya: kalau `score >= 75` dicek lebih dulu, nilai 95 akan mendapat "B" karena 95 juga >= 75. Ingat ini saat mengerjakan **TODO 1.1**.
+
+**Truthy dan falsy**
+Nilai-nilai ini dianggap `false` di dalam `if`: `""` (string kosong), `0`, `null`, `undefined`, `NaN`, `false`. Selain itu dianggap `true`.
+
+```javascript
+const username = "";
+if (!username) {
+  console.log("Username is required");
+}
+```
+
+**Penerapan di Stockify**
+- `getStockStatus()` menentukan In Stock / Low Stock / Out of Stock.
+- `validateProduct()` mengecek input kosong atau negatif.
+- `handleFormSubmit()` memilih Add atau Edit berdasarkan `editingProductId`.
+- `loadProducts()` mengecek apakah ada data di localStorage.
+
+**Kesalahan umum**
+- Menulis `=` (assignment) padahal maksudnya `===` (perbandingan).
+- Memakai `==` alih-alih `===`. `==` bisa memberi hasil mengejutkan, misalnya `"0" == 0` bernilai true.
+- Urutan `else if` yang salah.
+- Ingat bahwa `0` itu falsy. `if (!stock)` akan true saat stok 0, padahal 0 adalah stok yang valid.
+
+---
+
+### 6. Arrays
+
+**Pengertian**
+Array adalah daftar nilai yang tersusun berurutan dalam satu variabel.
+
+**Fungsi dan kegunaan**
+Menyimpan banyak data sejenis, misalnya daftar produk atau daftar nama.
+
+**Syntax**
+```javascript
+const namaArray = [nilai1, nilai2, nilai3];
+namaArray[0];       // akses item pertama
+namaArray.length;   // jumlah item
+```
+
+**Contoh**
+```javascript
+const fruits = ["Apple", "Banana", "Mango"];
+
+console.log(fruits[0]);      // "Apple"
+console.log(fruits[2]);      // "Mango"
+console.log(fruits.length);  // 3
+```
+
+**Penjelasan baris demi baris**
+1. Array berisi 3 string.
+2. Index dimulai dari **0**, jadi `fruits[0]` adalah item pertama.
+3. `fruits[2]` adalah item ketiga.
+4. `.length` adalah jumlah item, yaitu 3.
+
+**Penerapan di Stockify**
+`products` adalah array. `products.length` akan dipakai untuk statistik **Total Products** (Level 6) dan teks "Showing X of Y products" (Level 5).
+
+**Kesalahan umum**
+- Mengira index dimulai dari 1.
+- Mengakses index yang tidak ada, misalnya `fruits[5]`, hasilnya `undefined`, bukan error.
+- Bingung antara `length` (jumlah item) dan index terakhir (`length - 1`).
+
+---
+
+### 7. Objects
+
+**Pengertian**
+Object menyimpan data dalam bentuk pasangan **key: value** (property). Cocok untuk menggambarkan satu "benda" dengan banyak informasi.
+
+**Fungsi dan kegunaan**
+Mengelompokkan data yang saling berhubungan, misalnya nama, harga, dan stok satu produk.
+
+**Syntax**
+```javascript
+const namaObject = {
+  key1: value1,
+  key2: value2,
+};
+
+namaObject.key1;      // dot notation
+namaObject["key1"];   // bracket notation
+```
+
+**Contoh**
+```javascript
+const student = {
+  name: "Budi",
+  age: 16,
+  major: "RPL",
+};
+
+console.log(student.name);   // "Budi"
+console.log(student.age);    // 16
+console.log(student.phone);  // undefined (property tidak ada)
+```
+
+**Penjelasan baris demi baris**
+1. Object `student` punya 3 property: `name`, `age`, `major`.
+2. `student.name` mengambil nilai property `name`.
+3. Mengakses property yang tidak ada menghasilkan `undefined`.
+
+**Penerapan di Stockify**
+Setiap produk adalah object:
+```javascript
+{
+  id: 1,
+  name: "Mechanical Keyboard",
+  category: "Electronics",
+  price: 450000,
+  stock: 12,
+}
+```
+Function juga me-return object, misalnya `getStockStatus()` yang me-return `{ label: "...", className: "..." }`. Dengan begitu satu function bisa mengembalikan **dua informasi sekaligus**.
+
+**Kesalahan umum**
+- Lupa koma di antara property.
+- Salah ketik nama property (`product.nmae`), hasilnya `undefined` tanpa error. Sulit dicari!
+- Memakai `=` alih-alih `:` di dalam object.
+
+---
+
+### 8. Array of Objects
+
+**Pengertian**
+Array yang setiap itemnya adalah object. Ini bentuk data paling umum di aplikasi nyata.
+
+**Fungsi dan kegunaan**
+Menyimpan banyak "benda" yang strukturnya sama, misalnya daftar produk, siswa, atau transaksi. Bentuknya mirip tabel database: array = tabel, object = baris, property = kolom.
+
+**Syntax**
+```javascript
+const items = [
+  { key: value, key: value },
+  { key: value, key: value },
+];
+
+items[0].key;   // property dari item pertama
+```
+
+**Contoh**
+```javascript
+const students = [
+  { id: 1, name: "Budi", score: 85 },
+  { id: 2, name: "Sari", score: 92 },
+  { id: 3, name: "Andi", score: 70 },
+];
+
+console.log(students[1]);        // { id: 2, name: "Sari", score: 92 }
+console.log(students[1].name);   // "Sari"
+console.log(students.length);    // 3
+```
+
+**Penjelasan baris demi baris**
+1. `students` berisi 3 object.
+2. `students[1]` adalah object kedua (index 1).
+3. `students[1].name` diproses dua langkah: ambil object index 1, lalu ambil property `name`-nya.
+
+**Penerapan di Stockify**
+`products` adalah array of objects. Hampir semua TODO adalah latihan mengolah array ini: menampilkan, menambah, mencari, menghapus, mengubah, menghitung.
+
+> Mengapa setiap produk punya **`id`**? Karena nama produk bisa sama atau berubah, sedangkan `id` selalu unik dan tetap. ID adalah cara paling aman untuk menunjuk **satu** produk tertentu. Konsep ini nanti juga dipakai di MySQL sebagai *primary key*.
+
+**Kesalahan umum**
+- `products.name` → `undefined`. Array tidak punya property `name`, yang punya adalah setiap object di dalamnya.
+- Struktur object berbeda-beda di dalam satu array, misalnya satu pakai `stock`, yang lain `qty`.
+
+---
+
+### 9. forEach()
+
+**Pengertian**
+`forEach()` menjalankan sebuah function **untuk setiap item** di dalam array, satu per satu.
+
+**Fungsi dan kegunaan**
+Melakukan sesuatu pada setiap item, seperti menampilkan, mencetak, atau memasang event. `forEach()` **tidak menghasilkan array baru**.
+
+**Syntax**
+```javascript
+array.forEach(function (item) {
+  // kode untuk setiap item
+});
+```
+
+Function yang dikirim ke `forEach` disebut **callback**, yaitu function yang akan *dipanggil kembali* oleh `forEach` untuk setiap item.
+
+**Contoh**
+```javascript
+const students = [
+  { name: "Budi", score: 85 },
+  { name: "Sari", score: 92 },
+];
+
+students.forEach(function (student) {
+  console.log(student.name + " got " + student.score);
+});
+// Budi got 85
+// Sari got 92
+```
+
+**Penjelasan baris demi baris**
+1. `forEach` mengambil item pertama, lalu memasukkannya ke parameter `student`.
+2. Isi callback dijalankan dan menampilkan "Budi got 85".
+3. Lalu item kedua dimasukkan ke `student` dan callback dijalankan lagi.
+4. Berhenti setelah semua item selesai.
+
+Nama parameter (`student`) bebas, tetapi sebaiknya bentuk tunggal dari nama array.
+
+**Penerapan di Stockify**
+- **TODO 1.2**: `forEach` pada `productList` untuk membuat satu baris `<tr>` per produk.
+- **TODO 3.2**: `forEach` pada daftar tombol hasil `querySelectorAll` untuk memasang event listener.
+
+**Kesalahan umum**
+- Mencoba `return` hasil dari `forEach`. `forEach` selalu menghasilkan `undefined`.
+- Lupa parameter di callback: `forEach(function () { ... })`, lalu bingung item-nya di mana.
+- Salah tanda kurung atau kurung kurawal. Polanya `forEach(function (x) { ... });`
+
+---
+
+### 10. map()
+
+**Pengertian**
+`map()` membuat **array baru** dengan cara mengubah setiap item dari array lama.
+
+**Fungsi dan kegunaan**
+Mengubah bentuk data. Jumlah item array baru **selalu sama** dengan array lama.
+
+**Syntax**
+```javascript
+const arrayBaru = array.map(function (item) {
+  return itemYangSudahDiubah;
+});
+```
+
+**Contoh**
+```javascript
+const prices = [10000, 20000, 30000];
+
+const discountedPrices = prices.map(function (price) {
+  return price * 0.9;
+});
+
+console.log(discountedPrices); // [9000, 18000, 27000]
+console.log(prices);           // [10000, 20000, 30000]  (tidak berubah)
+```
+
+**Penjelasan baris demi baris**
+1. `map` memproses setiap harga.
+2. Callback **me-return** harga × 0.9.
+3. Semua nilai return dikumpulkan menjadi array baru.
+4. Array asli tidak berubah.
+
+**forEach vs map**
+
+| | forEach() | map() |
+|---|---|---|
+| Tujuan | *Melakukan* sesuatu | *Mengubah* data menjadi array baru |
+| Hasil | `undefined` | Array baru |
+| Butuh `return` di callback | Tidak | **Ya** |
+
+**Penerapan di Stockify**
+Opsional di **TODO 4.2 (Cara B)**: memakai `map()` untuk membuat array produk baru di mana satu produk sudah diperbarui.
+
+**Kesalahan umum**
+- Lupa `return` di callback, sehingga array baru berisi `undefined` semua.
+- Memakai `map` hanya untuk perulangan tanpa memakai hasilnya. Untuk itu gunakan `forEach`.
+
+---
+
+### 11. filter()
+
+**Pengertian**
+`filter()` membuat **array baru** yang hanya berisi item yang **lolos syarat**.
+
+**Fungsi dan kegunaan**
+Menyaring data: pencarian, filter kategori, menghapus item, menghitung item dengan kondisi tertentu.
+
+**Syntax**
+```javascript
+const arrayBaru = array.filter(function (item) {
+  return kondisi; // true = disimpan, false = dibuang
+});
+```
+
+**Contoh**
+```javascript
+const students = [
+  { id: 1, name: "Budi", score: 85 },
+  { id: 2, name: "Sari", score: 92 },
+  { id: 3, name: "Andi", score: 70 },
+];
+
+const passedStudents = students.filter(function (student) {
+  return student.score >= 75;
+});
+
+console.log(passedStudents.length); // 2 (Budi & Sari)
+```
+
+**Penjelasan baris demi baris**
+1. Untuk Budi: `85 >= 75` bernilai `true`, jadi disimpan.
+2. Untuk Sari: `92 >= 75` bernilai `true`, jadi disimpan.
+3. Untuk Andi: `70 >= 75` bernilai `false`, jadi dibuang.
+4. Hasilnya array baru berisi 2 object. Array asli tetap 3.
+
+**Menggunakan filter untuk "menghapus"**
+JavaScript tidak punya cara sederhana untuk "menghapus item berdasarkan syarat". Triknya, buat array baru yang berisi **semua item kecuali yang ingin dihapus**, lalu ganti array lama dengan array baru.
+
+```javascript
+let fruits = ["Apple", "Banana", "Mango"];
+fruits = fruits.filter(function (fruit) {
+  return fruit !== "Banana";
+});
+// fruits sekarang: ["Apple", "Mango"]
+```
+
+**Penerapan di Stockify**
+- **TODO 3.5**: menghapus produk berdasarkan ID.
+- **TODO 5.1**: pencarian dan filter kategori.
+- **TODO 6.3**: menghitung produk low stock (filter + `.length`).
+
+**Kesalahan umum**
+- Lupa `return`, sehingga hasilnya array kosong.
+- Mengira `filter` mengubah array asli. Hasilnya harus disimpan ke variabel.
+- Saat menghapus, menulis syarat yang terbalik (`===` padahal seharusnya `!==`).
+
+---
+
+### 12. find()
+
+**Pengertian**
+`find()` mencari **item pertama** yang lolos syarat, lalu mengembalikan **item itu sendiri** (bukan array).
+
+**Fungsi dan kegunaan**
+Mengambil satu data tertentu, biasanya berdasarkan ID.
+
+**Syntax**
+```javascript
+const item = array.find(function (item) {
+  return kondisi;
+});
+```
+
+**Contoh**
+```javascript
+const students = [
+  { id: 1, name: "Budi" },
+  { id: 2, name: "Sari" },
+];
+
+const foundStudent = students.find(function (student) {
+  return student.id === 2;
+});
+
+console.log(foundStudent);       // { id: 2, name: "Sari" }
+console.log(foundStudent.name);  // "Sari"
+
+const notFound = students.find(function (student) {
+  return student.id === 99;
+});
+console.log(notFound);           // undefined
+```
+
+**Penjelasan baris demi baris**
+1. `find` memeriksa item satu per satu.
+2. Item pertama: `1 === 2` bernilai false, lanjut.
+3. Item kedua: `2 === 2` bernilai true, **berhenti** dan return object Sari.
+4. Jika tidak ada yang cocok, hasilnya `undefined`.
+
+**Arrow function (bentuk singkat)**
+Kamu mungkin melihat tulisan seperti ini:
+```javascript
+const foundStudent = students.find(student => student.id === 2);
+```
+Artinya **sama persis** dengan contoh di atas. `student => student.id === 2` adalah function yang menerima `student` dan me-return hasil perbandingan. Boleh dipakai jika sudah nyaman. Kalau belum, tulis versi lengkap dengan `function`.
+
+**find vs filter**
+
+| | find() | filter() |
+|---|---|---|
+| Hasil | **Satu item** (object) | **Array** (bisa banyak item) |
+| Jika tidak ketemu | `undefined` | `[]` (array kosong) |
+| Berhenti saat ketemu | Ya | Tidak, terus sampai akhir |
+
+**Penerapan di Stockify**
+- **TODO 3.3**: mencari produk untuk menampilkan namanya di dialog konfirmasi.
+- **TODO 4.1**: mencari produk untuk mengisi form edit.
+- **TODO 4.2 (Cara A)**: mencari produk untuk diubah property-nya.
+
+**Kesalahan umum**
+- Membandingkan number dengan string: `product.id === "2"` bernilai false karena id adalah number 2. Itulah alasan kita memakai `Number(button.dataset.id)` di TODO 3.2.
+- Langsung memakai hasil `find` tanpa memastikan hasilnya bukan `undefined`.
+- Memakai `filter` lalu mengakses `.name`. Hasil `filter` adalah array, jadi harus `[0].name`.
+
+---
+
+### 13. push()
+
+**Pengertian**
+`push()` menambahkan satu atau lebih item ke **akhir** array.
+
+**Fungsi dan kegunaan**
+Menambah data baru ke daftar.
+
+**Syntax**
+```javascript
+array.push(itemBaru);
+```
+
+**Contoh**
+```javascript
+const students = [{ id: 1, name: "Budi" }];
+
+const newStudent = { id: 2, name: "Sari" };
+students.push(newStudent);
+
+console.log(students.length); // 2
+```
+
+**Penjelasan baris demi baris**
+1. Array awal berisi 1 object.
+2. Buat object baru di variabel `newStudent`.
+3. `push` memasukkannya ke akhir array. **Array asli berubah.**
+4. Jumlah item menjadi 2.
+
+**Penerapan di Stockify**
+**TODO 2.6**: memasukkan object produk baru ke `products`.
+
+> **Penting:** setelah `push`, **tampilan tidak berubah otomatis!** Array hanya data di memori. Kamu harus memanggil `renderProducts()` lagi supaya tabel menampilkan data terbaru. Ini adalah konsep inti aplikasi Stockify (lihat [bagian E](#e-understanding-the-application-flow)).
+
+**Kesalahan umum**
+- `products = products.push(item)` → SALAH. `push` me-return **jumlah item** (angka), bukan array. Cukup tulis `products.push(item)`.
+- Lupa memperbarui tampilan setelah push.
+
+---
+
+### 14. Spread Operator
+
+**Pengertian**
+Spread operator `...` "membongkar" isi array atau object, lalu menyebarkannya ke tempat baru.
+
+**Fungsi dan kegunaan**
+- Menyalin array atau object.
+- Menggabungkan beberapa array atau object.
+- Membuat object baru dengan beberapa property yang diganti.
+
+**Syntax**
+```javascript
+const arrayBaru = [...arrayLama];
+const objectBaru = { ...objectLama };
+const objectBaru2 = { ...objectLama, propertyYangDiganti: nilaiBaru };
+```
+
+**Contoh**
+```javascript
+const student = { id: 1, name: "Budi", score: 80 };
+
+const updatedStudent = { ...student, score: 95 };
+
+console.log(updatedStudent); // { id: 1, name: "Budi", score: 95 }
+console.log(student);        // { id: 1, name: "Budi", score: 80 }  (tidak berubah)
+```
+
+**Penjelasan baris demi baris**
+1. `{ ...student }` menyalin semua property: `id: 1, name: "Budi", score: 80`.
+2. `score: 95` ditulis **setelahnya**, sehingga menimpa `score` yang lama.
+3. Hasilnya object **baru**. Object asli tidak berubah.
+
+> Aturannya: **property yang ditulis belakangan menang.** Jadi `{ ...a, ...b }` berarti property `b` menimpa property `a` jika namanya sama.
+
+**Penerapan di Stockify**
+Opsional di **TODO 4.2 (Cara B)**: `{ ...product, ...productData }` membuat object produk baru yang sudah berisi data form terbaru, sementara `id` tetap dipertahankan dari `product`.
+
+**Kesalahan umum**
+- Urutan terbalik: `{ score: 95, ...student }` membuat score kembali menjadi 80.
+- Mengira `const copy = student` adalah salinan. Itu hanya **referensi ke object yang sama**. Ubah `copy.name`, maka `student.name` juga ikut berubah (lihat [bagian 24](#24-object-modification)).
+
+---
+
+### 15. DOM Manipulation
+
+**Pengertian**
+**DOM (Document Object Model)** adalah representasi halaman HTML dalam bentuk object yang bisa dibaca dan diubah JavaScript. Setiap tag HTML menjadi object yang punya property (seperti `textContent`, `value`) dan method (seperti `addEventListener`).
+
+**Fungsi dan kegunaan**
+Membuat halaman menjadi dinamis: mengubah teks, menambah atau menghapus elemen, menampilkan modal, merespons klik.
+
+**Alurnya**
+```
+HTML → dibaca browser → DOM (object) → diubah JavaScript → tampilan berubah
+```
+
+**Contoh**
+```html
+<p id="greeting">Hello</p>
+```
+```javascript
+const greeting = document.querySelector("#greeting");
+greeting.textContent = "Hello, Budi!";
+greeting.classList.add("highlight");
+```
+
+**Penjelasan baris demi baris**
+1. Ambil elemen `<p>` dari DOM, lalu simpan ke variabel.
+2. Ubah teksnya, maka tampilan di browser langsung berubah.
+3. Tambah class CSS ke elemen tersebut.
+
+**Penerapan di Stockify**
+Semua elemen penting sudah diambil di **bagian 3 script.js (DOM SELECTORS)**. Tugasmu adalah mengubahnya: mengisi tabel, mengisi statistik, membuka modal, dan menampilkan pesan error.
+
+**Kesalahan umum**
+- Menjalankan JavaScript **sebelum** HTML selesai dibaca, sehingga elemen bernilai `null`. Stockify mencegah ini dengan atribut **`defer`** di tag `<script>`.
+- Error `Cannot read properties of null` → biasanya selector salah ketik atau id-nya tidak ada.
+
+---
+
+### 16. querySelector()
+
+**Pengertian**
+`document.querySelector()` mencari **elemen pertama** yang cocok dengan selector CSS.
+
+**Syntax**
+```javascript
+document.querySelector("#id");        // berdasarkan id
+document.querySelector(".class");     // berdasarkan class
+document.querySelector("tag");        // berdasarkan nama tag
+```
+
+**Contoh**
+```javascript
+const title = document.querySelector("#page-title");
+const firstButton = document.querySelector(".btn");
+```
+
+**Penjelasan baris demi baris**
+1. Mencari elemen dengan `id="page-title"`.
+2. Mencari elemen **pertama** yang punya class `btn`.
+3. Jika tidak ditemukan, hasilnya `null`.
+
+**Penerapan di Stockify**
+Semua selector di bagian 3 script.js memakai `querySelector` dengan id:
+```javascript
+const productTableBody = document.querySelector("#product-table-body");
+```
+
+**Kesalahan umum**
+- Lupa `#` atau `.`: `querySelector("search-input")` mencari **tag** `<search-input>`, bukan id.
+- Mengira `querySelector(".btn-delete")` mengambil semua tombol. Yang diambil hanya yang pertama. Gunakan `querySelectorAll`.
+
+---
+
+### 17. querySelectorAll()
+
+**Pengertian**
+`document.querySelectorAll()` mencari **semua elemen** yang cocok, lalu mengembalikan **NodeList** (mirip array).
+
+**Syntax**
+```javascript
+const elements = document.querySelectorAll(".class");
+elements.forEach(function (element) { ... });
+```
+
+**Contoh**
+```javascript
+const allButtons = document.querySelectorAll(".like-btn");
+
+allButtons.forEach(function (button) {
+  button.addEventListener("click", function () {
+    console.log("Liked!");
+  });
+});
+```
+
+**Penjelasan baris demi baris**
+1. Ambil **semua** elemen dengan class `like-btn`.
+2. Lakukan perulangan untuk setiap tombol.
+3. Pasang event listener ke masing-masing tombol.
+
+**Penerapan di Stockify**
+**TODO 3.2**: mengambil semua `.btn-delete` (dan `.btn-edit` di TODO 4.5) yang baru dibuat oleh `renderProducts()`.
+
+**Kesalahan umum**
+- Memasang listener langsung ke NodeList: `allButtons.addEventListener(...)` menyebabkan error. Harus lewat `forEach`.
+- Memanggil `querySelectorAll` **sebelum** tombol dibuat, sehingga hasilnya kosong. Itulah alasan `setupActionButtons()` dipanggil di akhir `renderProducts()`.
+
+---
+
+### 18. textContent dan innerHTML
+
+**Pengertian**
+- `textContent`: membaca atau mengubah **teks biasa** di dalam elemen.
+- `innerHTML`: membaca atau mengubah **isi HTML** di dalam elemen. Tag HTML akan dirender.
+
+**Syntax**
+```javascript
+element.textContent = "teks";
+element.innerHTML = "<strong>HTML</strong>";
+element.innerHTML += "<p>tambahan</p>";  // menambah, bukan mengganti
+element.innerHTML = "";                  // mengosongkan
+```
+
+**Contoh**
+```javascript
+const box = document.querySelector("#box");
+
+box.textContent = "<b>Hello</b>";  // tampil apa adanya: <b>Hello</b>
+box.innerHTML = "<b>Hello</b>";    // tampil sebagai teks tebal: Hello
+```
+
+**Penjelasan baris demi baris**
+1. `textContent` memperlakukan semuanya sebagai teks, sehingga tag ikut tampil.
+2. `innerHTML` membaca string sebagai HTML, sehingga tag `<b>` dirender jadi tebal.
+
+**Kapan memakai yang mana?**
+- Hanya mengubah teks atau angka → **`textContent`** (lebih aman dan cepat).
+- Perlu membuat struktur HTML (seperti baris tabel) → **`innerHTML`**.
+
+**Penerapan di Stockify**
+- `innerHTML`: **TODO 1.2** membuat baris tabel.
+- `textContent`: **TODO 6.4** mengisi angka statistik, **TODO 2.7** pesan error, **TODO 3.3** pesan konfirmasi.
+
+> **Catatan keamanan:** `innerHTML` dengan input pengguna bisa berbahaya (disebut XSS) jika pengguna mengetik kode HTML atau script. Untuk project belajar ini masih aman karena data hanya tersimpan di browser sendiri. Kita akan membahasnya lagi saat refactoring.
+
+**Kesalahan umum**
+- Lupa mengosongkan `innerHTML` sebelum render ulang, sehingga baris menumpuk dan menjadi dobel.
+- Memakai `=` padahal maksudnya `+=` di dalam perulangan, sehingga yang tersisa hanya baris terakhir.
+
+---
+
+### 19. addEventListener()
+
+**Pengertian**
+`addEventListener()` "mendengarkan" sebuah kejadian (event) pada elemen, lalu menjalankan function saat kejadian itu terjadi.
+
+**Syntax**
+```javascript
+element.addEventListener("namaEvent", namaFunction);
+
+// atau dengan function tanpa nama (anonymous function)
+element.addEventListener("namaEvent", function () {
+  // kode
+});
+```
+
+**Event yang dipakai di Stockify**
+
+| Event | Kapan terjadi | Dipakai pada |
+|---|---|---|
+| `click` | Elemen diklik | Tombol |
+| `submit` | Form dikirim (klik submit / tekan Enter) | Form |
+| `input` | Isi input berubah (setiap ketikan) | Search |
+| `change` | Pilihan select berubah | Filter kategori |
+| `keydown` | Tombol keyboard ditekan | Bonus: Escape |
+
+**Contoh**
+```javascript
+const button = document.querySelector("#hello-btn");
+
+function sayHello() {
+  console.log("Hello!");
+}
+
+button.addEventListener("click", sayHello);
+```
+
+**Penjelasan baris demi baris**
+1. Ambil tombol.
+2. Buat function `sayHello`.
+3. "Ketika tombol diklik, jalankan `sayHello`."
+
+**Mengapa tanpa tanda kurung `()`?**
+```javascript
+button.addEventListener("click", sayHello);    // ✅ BENAR: kirim function-nya
+button.addEventListener("click", sayHello());  // ❌ SALAH: function dijalankan SEKARANG
+```
+Dengan `()`, function langsung dijalankan saat halaman dibuka, dan yang dikirim ke listener adalah **hasil return**-nya (`undefined`). Tanpa `()`, kita mengirim function itu sendiri, supaya browser yang memanggilnya **nanti** saat klik terjadi.
+
+**Kalau perlu mengirim argument?**
+Bungkus dengan anonymous function:
+```javascript
+button.addEventListener("click", function () {
+  deleteStudent(5);
+});
+```
+
+**Penerapan di Stockify**
+- **TODO 2.3**: tombol buka dan tutup modal.
+- **TODO 2.8**: submit form.
+- **TODO 3.2**: tombol Edit dan Delete di setiap baris.
+- **TODO 3.6**: tombol di dialog konfirmasi.
+- **TODO 5.3**: search dan filter.
+
+**Kesalahan umum**
+- Menulis `()` setelah nama function.
+- Salah ketik nama event: `"onclick"` atau `"Click"`. Yang benar `"click"` (huruf kecil, tanpa "on").
+- Memasang listener ke elemen yang `null` karena selector salah.
+
+---
+
+### 20. Event Handling
+
+**Pengertian**
+Saat event terjadi, browser otomatis mengirim **object event** ke function listener. Object ini berisi informasi tentang kejadian tersebut.
+
+**Property dan method penting**
+
+| | Kegunaan |
+|---|---|
+| `event.preventDefault()` | Membatalkan perilaku bawaan browser |
+| `event.target` | Elemen yang memicu event |
+| `event.key` | Tombol keyboard yang ditekan (untuk `keydown`) |
+
+**Contoh**
+```javascript
+const form = document.querySelector("#login-form");
+
+form.addEventListener("submit", function (event) {
+  event.preventDefault();
+  console.log("Form submitted without reloading!");
+});
+```
+
+**Penjelasan baris demi baris**
+1. Listener menerima parameter `event` (namanya bebas, tetapi umumnya `event` atau `e`).
+2. Secara bawaan, submit form akan **me-reload halaman**. `preventDefault()` membatalkannya.
+3. Tanpa baris ini, halaman akan reload dan **semua data di array kembali ke dummy data awal**.
+
+**Penerapan di Stockify**
+- **TODO 2.7**: `handleFormSubmit(event)` wajib memanggil `event.preventDefault()`.
+- **Bonus**: `event.target === productModal` untuk mendeteksi klik di area gelap overlay. `event.key === "Escape"` untuk menutup modal dengan keyboard.
+
+**Kesalahan umum**
+- Lupa `preventDefault()` pada form. Gejalanya: halaman berkedip dan produk baru langsung hilang.
+- Lupa menulis parameter `event`, lalu memanggil `event.preventDefault()` sehingga muncul error `event is not defined`.
+
+---
+
+### 21. Form Input dan value
+
+**Pengertian**
+Property `.value` dipakai untuk membaca atau mengisi nilai dari `<input>`, `<select>`, dan `<textarea>`.
+
+**Syntax**
+```javascript
+const nilai = inputElement.value;   // membaca
+inputElement.value = "teks baru";   // mengisi
+formElement.reset();                // mengosongkan semua input dalam form
+```
+
+**Contoh**
+```javascript
+const ageInput = document.querySelector("#age");
+
+const ageText = ageInput.value;        // "17"  (STRING!)
+const ageNumber = Number(ageInput.value); // 17 (number)
+
+console.log(ageText + 1);    // "171"  (penggabungan string)
+console.log(ageNumber + 1);  // 18
+```
+
+**Penjelasan baris demi baris**
+1. `.value` **selalu menghasilkan string**, walaupun input-nya `type="number"`.
+2. `Number(...)` mengubah string menjadi number.
+3. String + angka menghasilkan penggabungan teks, bukan penjumlahan. Ini bug yang sering terjadi.
+
+**Fungsi `Number()`**
+```javascript
+Number("450000"); // 450000
+Number("");       // 0     (perhatikan!)
+Number("abc");    // NaN   (Not a Number)
+```
+
+**Method `.trim()`**
+Menghapus spasi di awal dan akhir string: `"  Mouse  ".trim()` menghasilkan `"Mouse"`. Berguna supaya input berisi spasi saja dianggap kosong.
+
+**Penerapan di Stockify**
+- **TODO 2.4**: `getFormData()` membaca semua input, lalu memakai `Number()` untuk price dan stock, serta `.trim()` untuk name.
+- **TODO 4.1**: mengisi input dengan data produk lama (`nameInput.value = ...`).
+- **TODO 2.2**: `productForm.reset()` untuk membersihkan form.
+- **TODO 5.1**: membaca `searchInput.value` dan `categoryFilter.value`.
+
+**Kesalahan umum**
+- Lupa `Number()`, sehingga harga tersimpan sebagai string dan total stok menjadi `"1234..."`.
+- Membaca `.value` di luar function (saat halaman pertama dibuka). Nilainya akan selalu kosong. Baca `.value` **di dalam** function yang dijalankan saat submit.
+- Menulis `nameInput.value()`. `value` adalah property, bukan method, jadi tanpa `()`.
+
+---
+
+### 22. Template Literals
+
+**Pengertian**
+Cara menulis string memakai **backtick** `` ` `` yang memungkinkan memasukkan nilai variabel dengan `${ }` dan menulis string beberapa baris.
+
+**Syntax**
+```javascript
+const teks = `Halo ${namaVariabel}, total: ${a + b}`;
+```
+
+**Contoh**
+```javascript
+const student = { name: "Sari", score: 92 };
+
+// Cara lama (concatenation)
+const oldWay = "<li>" + student.name + " - " + student.score + "</li>";
+
+// Template literal
+const newWay = `<li>${student.name} - ${student.score}</li>`;
+
+// Bisa banyak baris
+const card = `
+  <div class="card">
+    <h3>${student.name}</h3>
+    <p>Score: ${student.score}</p>
+  </div>
+`;
+```
+
+**Penjelasan baris demi baris**
+1. Cara lama harus memakai banyak `+` dan tanda kutip, sehingga mudah salah.
+2. Template literal lebih mudah dibaca. Apa pun di dalam `${ }` dievaluasi sebagai JavaScript.
+3. Template literal juga bisa ditulis beberapa baris, sehingga cocok untuk membuat HTML.
+
+Di dalam `${ }` kamu juga bisa memanggil function: `${formatCurrency(item.price)}`.
+
+**Penerapan di Stockify**
+- **TODO 1.2**: membuat HTML satu baris `<tr>` untuk setiap produk.
+- **TODO 3.3**: pesan konfirmasi yang memuat nama produk.
+- **TODO 5.2**: teks "Showing X of Y products".
+
+**Kesalahan umum**
+- Memakai tanda kutip `'` atau `"` alih-alih backtick `` ` ``, sehingga `${...}` tampil apa adanya.
+- Lupa `$`: menulis `{product.name}` saja.
+- Salah menutup tag HTML di dalam template, sehingga tabel berantakan.
+
+---
+
+### 23. includes() dan String Methods
+
+**Pengertian**
+`includes()` mengecek apakah sebuah string **mengandung** teks tertentu. Hasilnya `true` atau `false`.
+
+**String methods yang dipakai di Stockify**
+
+| Method | Kegunaan | Contoh | Hasil |
+|---|---|---|---|
+| `.includes(teks)` | Mengandung teks? | `"Wireless Mouse".includes("Mouse")` | `true` |
+| `.toLowerCase()` | Ubah ke huruf kecil | `"MoUsE".toLowerCase()` | `"mouse"` |
+| `.trim()` | Hapus spasi di awal/akhir | `"  hi  ".trim()` | `"hi"` |
+
+**Syntax**
+```javascript
+string.includes(teksYangDicari);
+```
+
+**Contoh**
+```javascript
+const bookTitle = "Learning JavaScript Basics";
+const keyword = "JAVA";
+
+console.log(bookTitle.includes(keyword));
+// false, karena includes membedakan huruf besar dan kecil
+
+console.log(bookTitle.toLowerCase().includes(keyword.toLowerCase()));
+// true, karena keduanya sudah huruf kecil
+```
+
+**Penjelasan baris demi baris**
+1. `includes` bersifat **case-sensitive**: "JAVA" tidak sama dengan "Java".
+2. Solusinya, ubah **kedua** string menjadi huruf kecil terlebih dahulu.
+3. Method bisa dirangkai (*chaining*): `.toLowerCase()` menghasilkan string, lalu langsung dipanggil `.includes()` pada string hasilnya.
+
+> Fakta menarik: `"apa saja".includes("")` bernilai `true`. Jadi jika kotak pencarian kosong, semua produk akan cocok. Ini perilaku yang kita inginkan.
+
+**Penerapan di Stockify**
+**TODO 5.1**: mencocokkan nama produk dengan kata kunci pencarian tanpa memedulikan huruf besar dan kecil.
+
+**Kesalahan umum**
+- Hanya mengubah salah satu string ke huruf kecil.
+- Menulis `toLowerCase` tanpa `()`, sehingga yang didapat function-nya, bukan hasilnya.
+- Array juga punya `.includes()` (`["a","b"].includes("a")`). Jangan tertukar dengan versi string.
+
+---
+
+### 24. Object Modification
+
+**Pengertian**
+Property object bisa diubah langsung dengan assignment, walaupun object-nya dibuat dengan `const`.
+
+**Syntax**
+```javascript
+object.property = nilaiBaru;
+```
+
+**Contoh 1: mengubah langsung**
+```javascript
+const student = { name: "Budi", score: 80 };
+student.score = 95;
+console.log(student.score); // 95
+```
+
+**Contoh 2: referensi (sangat penting!)**
+```javascript
+const students = [
+  { id: 1, name: "Budi", score: 80 },
+  { id: 2, name: "Sari", score: 90 },
+];
+
+const found = students.find(function (student) {
+  return student.id === 1;
+});
+
+found.score = 100;
+
+console.log(students[0].score); // 100  (data di array IKUT berubah!)
+```
+
+**Penjelasan baris demi baris**
+1. `find` **tidak membuat salinan**. `found` menunjuk ke object **yang sama persis** dengan yang ada di dalam array.
+2. Mengubah `found.score` sama dengan mengubah object di dalam array.
+3. Bayangkan `found` sebagai **alamat rumah**, bukan rumah kedua. Mengecat rumah lewat alamat itu berarti mengecat rumah yang sama.
+
+**Mengubah langsung vs membuat object baru**
+
+| Mengubah langsung (mutate) | Membuat object baru (immutable) |
+|---|---|
+| `found.score = 100` | `{ ...student, score: 100 }` |
+| Object asli berubah | Object asli tetap, hasilnya object baru |
+| Sederhana | Lebih aman, sering dipakai di React |
+
+Keduanya benar. Untuk Stockify, kamu boleh memilih salah satu.
+
+**Penerapan di Stockify**
+**TODO 4.2 (Cara A)**: cari produk dengan `find()`, lalu ubah `name`, `category`, `price`, dan `stock`-nya. Array `products` otomatis ikut terupdate.
+
+**Kesalahan umum**
+- Mengira `const` membuat object tidak bisa diubah. `const` hanya mencegah **assignment ulang variabel**, bukan perubahan property.
+- Tidak sengaja mengubah `id`. ID tidak boleh berubah saat edit.
+
+---
+
+### 25. reduce()
+
+> **Materi baru.** Pelajari pelan-pelan, karena ini array method yang paling sulit dibanding yang lain.
+
+**Pengertian**
+`reduce()` memproses semua item array untuk menghasilkan **satu nilai saja** (misalnya total, jumlah, atau rata-rata).
+
+**Fungsi dan kegunaan**
+Menjumlahkan angka dari seluruh array: total stok, total harga, total nilai.
+
+**Syntax**
+```javascript
+const hasil = array.reduce(function (accumulator, item) {
+  return accumulatorBaru;
+}, nilaiAwal);
+```
+- **accumulator** (sering dinamai `total`): "tabungan" yang menyimpan hasil sementara.
+- **item**: item array yang sedang diproses.
+- **nilaiAwal**: isi tabungan sebelum putaran pertama (biasanya `0`).
+- Nilai yang di-**return** callback menjadi isi accumulator di putaran berikutnya.
+
+**Mulai dari yang kamu sudah tahu**
+Menjumlahkan dengan `forEach`:
+```javascript
+const scores = [80, 90, 70];
+
+let total = 0;
+scores.forEach(function (score) {
+  total = total + score;
+});
+
+console.log(total); // 240
+```
+
+Dengan `reduce`, idenya sama, tetapi tabungannya dikelola oleh `reduce`:
+```javascript
+const scores = [80, 90, 70];
+
+const total = scores.reduce(function (sum, score) {
+  return sum + score;
+}, 0);
+
+console.log(total); // 240
+```
+
+**Penjelasan langkah demi langkah**
+
+| Putaran | `sum` (sebelum) | `score` | return `sum + score` |
+|---|---|---|---|
+| 1 | 0 (nilai awal) | 80 | 80 |
+| 2 | 80 | 90 | 170 |
+| 3 | 170 | 70 | **240** |
+
+Setelah item terakhir, nilai return terakhir (240) menjadi hasil `reduce`.
+
+**Dengan array of objects**
+```javascript
+const cart = [
+  { item: "Pen", qty: 3 },
+  { item: "Book", qty: 2 },
+];
+
+const totalQty = cart.reduce(function (total, cartItem) {
+  return total + cartItem.qty;
+}, 0);
+
+console.log(totalQty); // 5
+```
+
+**Penerapan di Stockify**
+- **TODO 6.1**: total seluruh stok.
+- **TODO 6.2**: total nilai inventaris (harga × stok, dijumlahkan).
+
+**Kesalahan umum**
+- **Lupa nilai awal `0`.** Pada array of objects, accumulator akan berisi object pertama, sehingga hasilnya menjadi `"[object Object]12..."`.
+- Lupa `return` di callback, sehingga hasilnya `NaN` atau `undefined`.
+- Menjumlahkan object, bukan property-nya: `total + product` seharusnya `total + product.stock`.
+
+---
+
+### 26. localStorage
+
+> **Materi baru.**
+
+**Pengertian**
+`localStorage` adalah penyimpanan kecil **di dalam browser** yang datanya **tidak hilang** walaupun halaman di-refresh atau browser ditutup.
+
+**Fungsi dan kegunaan**
+Saat ini, semua data Stockify hanya ada di variabel JavaScript (memori). Begitu halaman di-refresh, JavaScript dijalankan ulang dari awal dan `products` kembali ke dummy data. Dengan localStorage, data bisa disimpan dan dibaca kembali.
+
+**Karakteristik**
+- Data disimpan dalam pasangan **key → value**.
+- **Value hanya bisa berupa STRING.**
+- Data hanya ada di browser dan komputer itu saja. Pengguna lain tidak bisa melihatnya.
+- Data tetap ada sampai dihapus (oleh kode atau oleh pengguna).
+
+**Syntax**
+```javascript
+localStorage.setItem("key", "value");    // menyimpan
+localStorage.getItem("key");             // membaca (null jika tidak ada)
+localStorage.removeItem("key");          // menghapus satu
+```
+
+**Contoh**
+```javascript
+localStorage.setItem("username", "Budi");
+
+const savedName = localStorage.getItem("username");
+console.log(savedName); // "Budi"   (tetap ada setelah refresh!)
+
+const notExist = localStorage.getItem("hobby");
+console.log(notExist);  // null
+```
+
+**Penjelasan baris demi baris**
+1. Simpan string "Budi" dengan key "username".
+2. Baca kembali dengan key yang sama.
+3. Jika key belum pernah disimpan, hasilnya `null`.
+
+**Masalah: bagaimana menyimpan array?**
+```javascript
+localStorage.setItem("scores", [80, 90]);
+localStorage.getItem("scores"); // "80,90"  (string, bukan array lagi!)
+```
+Array dan object harus diubah menjadi string dengan **JSON** terlebih dahulu (lihat bagian 27 dan 28).
+
+**Melihat isi localStorage**
+F12 → tab **Application** → **Local Storage** → pilih alamat halaman. Di sana kamu bisa melihat, mengedit, dan menghapus data.
+
+**Penerapan di Stockify**
+- **TODO 7.1**: `saveProducts()` dipanggil setiap data berubah.
+- **TODO 7.2**: `loadProducts()` dipanggil saat halaman dibuka.
+- Key yang dipakai sudah disiapkan di konstanta `STORAGE_KEY`.
+
+**Kesalahan umum**
+- Menyimpan array tanpa `JSON.stringify()`.
+- Lupa memanggil `saveProducts()` setelah salah satu aksi (misalnya setelah delete), sehingga hapusan "kembali" setelah refresh.
+- Salah ketik key saat menyimpan dan membaca. Ini alasan key disimpan di satu konstanta.
+
+---
+
+### 27. JSON.stringify()
+
+**Pengertian**
+`JSON.stringify()` mengubah array atau object JavaScript menjadi **string berformat JSON**.
+
+**Syntax**
+```javascript
+const teksJson = JSON.stringify(arrayAtauObject);
+```
+
+**Contoh**
+```javascript
+const students = [{ id: 1, name: "Budi" }];
+
+const text = JSON.stringify(students);
+console.log(text);        // '[{"id":1,"name":"Budi"}]'
+console.log(typeof text); // "string"
+```
+
+**Penjelasan baris demi baris**
+1. `students` adalah array (data asli).
+2. `JSON.stringify` mengubahnya menjadi teks yang **bentuknya mirip** kode JavaScript.
+3. `typeof` memastikan hasilnya string, sehingga siap disimpan ke localStorage.
+
+**JSON** (JavaScript Object Notation) adalah format teks standar untuk bertukar data. Format ini juga akan dipakai nanti saat Stockify terhubung dengan backend PHP.
+
+**Penerapan di Stockify**
+**TODO 7.1**: `JSON.stringify(products)` sebelum `localStorage.setItem(...)`.
+
+**Kesalahan umum**
+- Mengira hasilnya masih array, lalu memanggil `.forEach` pada string tersebut.
+
+---
+
+### 28. JSON.parse()
+
+**Pengertian**
+`JSON.parse()` adalah kebalikan `stringify`: mengubah **string JSON** kembali menjadi array atau object.
+
+**Syntax**
+```javascript
+const data = JSON.parse(teksJson);
+```
+
+**Contoh**
+```javascript
+const text = '[{"id":1,"name":"Budi"}]';
+
+const students = JSON.parse(text);
+console.log(students[0].name); // "Budi"
+```
+
+**Siklus lengkap**
+```
+Array ──JSON.stringify()──▶ String ──setItem()──▶ localStorage
+                                                    │
+Array ◀──JSON.parse()────── String ◀──getItem()─────┘
+```
+
+**Pola membaca dengan aman**
+```javascript
+const savedText = localStorage.getItem("students");
+
+if (savedText !== null) {
+  // ada data tersimpan → ubah kembali menjadi array
+} else {
+  // belum ada data → pakai data default
+}
+```
+
+**Penerapan di Stockify**
+**TODO 7.2**: `loadProducts()` membaca string dari localStorage, lalu jika tidak `null`, mengubahnya dengan `JSON.parse()` dan menyimpannya ke `products`.
+
+**Kesalahan umum**
+- Memanggil `JSON.parse` pada `null` tanpa pengecekan. Ini memang tidak error (`JSON.parse(null)` menghasilkan `null`), tetapi `products` akan menjadi `null` dan `forEach` akan error.
+- Memanggil `JSON.parse` pada string yang bukan JSON, sehingga muncul error `Unexpected token`.
+
+---
+
+### 29. classList
+
+**Pengertian**
+`classList` adalah property untuk menambah, menghapus, atau mengecek class CSS pada elemen.
+
+**Syntax**
+```javascript
+element.classList.add("nama-class");
+element.classList.remove("nama-class");
+element.classList.toggle("nama-class");   // tambah jika belum ada, hapus jika sudah ada
+element.classList.contains("nama-class"); // true / false
+```
+
+**Contoh**
+```javascript
+const menu = document.querySelector("#menu");
+
+menu.classList.add("is-open");      // menu tampil
+menu.classList.remove("is-open");   // menu tersembunyi
+```
+
+**Penjelasan**
+CSS sudah menentukan seperti apa elemen terlihat saat punya class tertentu. JavaScript cukup mengatur **kapan** class itu ditambah atau dihapus.
+
+**Penerapan di Stockify**
+- **TODO 2.1 & 2.2**: `productModal` + class `is-open`.
+- **TODO 3.3 & 3.4**: `confirmModal` + class `is-open`.
+- Helper `showToast()` memakai class `is-visible`.
+
+**Property `hidden`**
+Untuk sekadar menyembunyikan atau menampilkan elemen, Stockify juga memakai atribut HTML `hidden`:
+```javascript
+formError.hidden = false; // tampil
+formError.hidden = true;  // tersembunyi
+```
+
+**Kesalahan umum**
+- Menulis titik: `classList.add(".is-open")`. Yang benar tanpa titik.
+- Memakai `element.className = "is-open"`, yang **menghapus semua class lain** (misalnya `modal-overlay`).
+
+---
+
+### 30. Data Attribute dan dataset
+
+> Materi ini sering membingungkan di awal karena manfaatnya baru terasa saat ada **banyak tombol yang bentuknya sama**. Baca pelan-pelan.
+
+#### Masalah yang ingin diselesaikan
+
+Bayangkan tabel Stockify punya 8 baris, dan setiap baris punya tombol **Delete**:
+
+```
+Mechanical Keyboard   ...   [Edit] [Delete]
+Wireless Mouse        ...   [Edit] [Delete]
+USB-C Hub 7-in-1      ...   [Edit] [Delete]
+...
+```
+
+Kedelapan tombol Delete itu **kembar**: class sama, teks sama, bentuk sama. Ketika salah satu diklik, JavaScript hanya tahu bahwa "sebuah tombol Delete diklik". JavaScript **tidak tahu** tombol itu milik produk yang mana.
+
+Padahal untuk menghapus, kita harus tahu **ID produknya** (ingat: produk dicari berdasarkan `id`, lihat [bagian 8](#8-array-of-objects)).
+
+**Solusinya:** tempelkan ID produk langsung **di tombolnya**, seperti label nama di tas sekolah. Saat tombol diklik, JavaScript cukup membaca label itu.
+
+#### Pengertian
+
+- **Data attribute** adalah atribut HTML buatan sendiri yang namanya **diawali `data-`**. Isinya bebas, misalnya `data-id`, `data-name`, atau `data-color`.
+- Atribut ini **tidak terlihat** di layar dan **tidak mengubah tampilan**. Fungsinya hanya menyimpan informasi tambahan di elemen.
+- **`dataset`** adalah property JavaScript untuk **membaca** data attribute tersebut.
+
+#### Syntax
+
+```html
+<!-- Menyimpan: di HTML -->
+<button data-id="7">Delete</button>
+```
+
+```javascript
+// Membaca: di JavaScript
+button.dataset.id;   // "7"
+```
+
+Aturan namanya: **ambil kata setelah `data-`**.
+
+| Atribut HTML | Dibaca dengan | Hasil |
+|---|---|---|
+| `data-id="7"` | `element.dataset.id` | `"7"` |
+| `data-color="red"` | `element.dataset.color` | `"red"` |
+| `data-product-name="Mouse"` | `element.dataset.productName` | `"Mouse"` (tanda `-` berubah jadi huruf besar) |
+
+#### Contoh sederhana (bukan Stockify)
+
+Daftar siswa, setiap siswa punya tombol **Call**:
+
+```html
+<button class="call-btn" data-student="Budi">Call</button>
+<button class="call-btn" data-student="Sari">Call</button>
+<button class="call-btn" data-student="Andi">Call</button>
+```
+
+```javascript
+const callButtons = document.querySelectorAll(".call-btn");
+
+callButtons.forEach(function (button) {
+  button.addEventListener("click", function () {
+    console.log("Calling " + button.dataset.student);
+  });
+});
+```
+
+**Penjelasan baris demi baris**
+1. Tiga tombol bentuknya sama, tetapi masing-masing membawa "label" `data-student` yang berbeda.
+2. `querySelectorAll` mengambil ketiga tombol.
+3. `forEach` memasang listener `click` ke setiap tombol.
+4. Saat tombol diklik, `button.dataset.student` membaca label **milik tombol yang diklik itu**.
+5. Klik tombol kedua menampilkan `Calling Sari`. Satu kode untuk tiga tombol, dan hasilnya berbeda-beda.
+
+#### Selalu STRING → gunakan `Number()`
+
+Apa pun isinya, nilai dari `dataset` **selalu string**:
+
+```html
+<button data-id="3">Delete</button>
+```
+```javascript
+button.dataset.id;            // "3"   ← string (pakai tanda kutip)
+Number(button.dataset.id);    // 3     ← number
+
+"3" === 3;   // false ❌ (tipe berbeda)
+3 === 3;     // true  ✅
+```
+
+Di Stockify, `id` produk berupa **number** (`id: 3`). Jadi ID dari `dataset` harus diubah dengan `Number()` sebelum dibandingkan dengan `===`. Kalau tidak, `find()` tidak akan menemukan apa pun.
+
+#### Penerapan di Stockify: perjalanan sebuah ID
+
+Data attribute dipakai di **dua tempat yang berbeda waktunya**:
+
+```
+LEVEL 1 (sekarang) — MENULIS label
+  renderProducts() membuat HTML tombol:
+  <button class="btn-delete" data-id="3">Delete</button>
+                              ▲
+                              └── ID produk ditempel ke tombol
+
+LEVEL 3 (nanti) — MEMBACA label
+  Pengguna klik Delete di baris "USB-C Hub"
+        │
+        ▼
+  button.dataset.id  →  "3"  →  Number()  →  3
+        │
+        ▼
+  Sekarang JavaScript tahu: "hapus produk dengan id 3"
+```
+
+Jadi di **TODO 1.2** tugasmu hanya **menulis** `data-id="${...}"` di tombol Edit dan Delete. Hasilnya memang belum terasa sekarang. Atribut itu baru **dibaca** di TODO 3.2 (Delete) dan 4.5 (Edit).
+
+**Cara melihatnya sendiri:** setelah tabel tampil, klik kanan tombol Delete, pilih **Inspect**. Kamu akan melihat `data-id="1"`, `data-id="2"`, dan seterusnya di setiap tombol.
+
+#### Kesalahan umum
+- Lupa `Number()`, sehingga `"3" === 3` bernilai `false` dan `find()` mengembalikan `undefined`.
+- Lupa menulis `data-id` di template HTML. Akibatnya `dataset.id` bernilai `undefined`.
+- Menulis `data-id="product.id"` tanpa `${ }`. Hasilnya tombol berisi teks `"product.id"`, bukan angkanya.
+- Menulis `button.dataset["data-id"]`. Yang benar `button.dataset.id`, tanpa awalan `data-`.
+
+---
+
+### 31. Helper Siap Pakai
+
+Dua function di **bagian 4 script.js** sudah jadi karena memakai materi di luar kurikulum saat ini. Kamu cukup memanggilnya, tetapi baca penjelasan ini supaya tidak ada "kode ajaib".
+
+#### `formatCurrency(number)`
+
+```javascript
+function formatCurrency(number) {
+  return number.toLocaleString("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    minimumFractionDigits: 0,
+  });
+}
+```
+
+- `toLocaleString()` adalah method bawaan number untuk memformat angka sesuai aturan negara tertentu.
+- `"id-ID"` berarti format Indonesia (titik sebagai pemisah ribuan).
+- Object kedua adalah **opsi**: format mata uang, mata uang Rupiah, tanpa angka di belakang koma.
+- Hasil: `formatCurrency(450000)` menghasilkan `"Rp 450.000"`.
+- Function ini me-**return** string, jadi bisa langsung dipakai di template literal: `${formatCurrency(product.price)}`.
+
+#### `showToast(message)`
+
+```javascript
+let toastTimer = null;
+
+function showToast(message) {
+  toast.textContent = message;
+  toast.classList.add("is-visible");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () {
+    toast.classList.remove("is-visible");
+  }, 2500);
+}
+```
+
+1. Isi teks toast dengan pesan (`textContent`).
+2. Tampilkan toast dengan menambahkan class `is-visible` (`classList`).
+3. **`setTimeout(function, waktu)`** menjalankan function **setelah** jeda waktu tertentu (dalam milidetik). 2500 ms = 2,5 detik. Setelah jeda itu, class dihapus dan toast menghilang.
+4. `setTimeout` mengembalikan nomor timer yang disimpan di `toastTimer`. `clearTimeout(toastTimer)` membatalkan timer lama. Tujuannya, kalau `showToast` dipanggil dua kali berturut-turut, toast kedua tidak ikut tertutup oleh timer pertama.
+
+---
+
+## E. Understanding the Application Flow
+
+### Prinsip utama: data adalah sumber kebenaran
+
+Ini adalah **konsep paling penting** di Stockify. Pahami ini dan semua TODO akan terasa masuk akal.
+
+```
+┌──────────────────┐      renderProducts()     ┌──────────────────┐
+│  products (array)│ ────────────────────────▶ │  Tabel di layar  │
+│  = DATA          │                           │  = TAMPILAN      │
+└──────────────────┘                           └──────────────────┘
+         ▲
+         │ add / delete / edit mengubah DATA,
+         │ lalu memanggil render ulang
+```
+
+- **Tampilan adalah cerminan data.** Kita tidak pernah mengedit tabel secara langsung.
+- Untuk menambah, menghapus, atau mengubah produk, kita **mengubah array `products`**, lalu **menggambar ulang** tabel dari array tersebut.
+- Keuntungannya: tampilan dan data selalu sinkron, dan hanya ada satu function (`renderProducts`) yang mengurus tabel.
+
+### Alur 1: Menampilkan produk (Level 1)
+
+```
+Halaman dibuka
+   │
+   ▼
+script.js dijalankan (berkat defer, HTML sudah siap)
+   │
+   ▼
+PROGRAM START: renderProducts(products)
+   │
+   ▼
+Kosongkan tbody ──▶ forEach produk ──▶ getStockStatus(stock)
+                                        │
+                                        ▼
+                            buat <tr> dengan template literal
+                                        │
+                                        ▼
+                                tbody.innerHTML += ...
+   │
+   ▼
+Tabel tampil di layar
+```
+
+### Alur 2: Menambah produk (Level 2)
+
+```
+Klik "Add Product" ──▶ openProductModal() ──▶ modal tampil
+   │
+Pengguna mengisi form, klik "Save Product"
+   │
+   ▼
+Event "submit" ──▶ handleFormSubmit(event)
+   │
+   ├─ event.preventDefault()        (halaman tidak reload)
+   ├─ getFormData()                 (input → object)
+   ├─ validateProduct(data)         (cek error)
+   │     ├─ ada error → tampilkan pesan, STOP
+   │     └─ valid ↓
+   ├─ addProduct(data)
+   │     ├─ buat object baru + id
+   │     ├─ products.push(...)      (DATA berubah)
+   │     ├─ renderProducts(...)     (TAMPILAN diperbarui)
+   │     └─ showToast(...)
+   └─ closeProductModal()
+```
+
+### Alur 3: Menghapus produk (Level 3)
+
+```
+Klik "Delete" di salah satu baris
+   │  (tombol membawa data-id="4")
+   ▼
+listener dari setupActionButtons() ──▶ Number(button.dataset.id) = 4
+   │
+   ▼
+openDeleteConfirm(4)
+   ├─ productIdToDelete = 4         (ingat ID-nya)
+   ├─ find() → ambil nama produk
+   └─ tampilkan dialog konfirmasi
+   │
+Klik "Delete" di dialog
+   │
+   ▼
+deleteProduct(productIdToDelete)
+   ├─ products = products.filter(id !== 4)   (DATA berubah)
+   └─ renderProducts(...)                    (TAMPILAN diperbarui)
+   │
+   ▼
+closeDeleteConfirm()
+```
+
+> **Kenapa butuh variabel `productIdToDelete`?** Karena ada dua klik terpisah: klik pertama di baris tabel, klik kedua di dialog. Tombol di dialog tidak tahu produk mana yang dipilih, jadi ID-nya harus "diingat" di sebuah variabel di antara dua klik tersebut.
+
+### Alur 4: Mengedit produk (Level 4)
+
+```
+Klik "Edit" (data-id="2")
+   │
+   ▼
+openEditModal(2)
+   ├─ find() → produk id 2
+   ├─ isi semua input dengan data lama
+   ├─ editingProductId = 2           (mode EDIT)
+   ├─ ubah judul & teks tombol
+   └─ buka modal
+   │
+Pengguna mengubah data, klik "Update Product"
+   │
+   ▼
+handleFormSubmit(event)
+   ├─ getFormData(), validateProduct()
+   ├─ editingProductId !== null ?
+   │     ├─ YA    → updateProduct(2, data)
+   │     └─ TIDAK → addProduct(data)
+   └─ closeProductModal()  → editingProductId = null (kembali ke mode ADD)
+```
+
+> Satu form dipakai untuk dua tugas. `editingProductId` adalah "saklar" yang menentukan mode form.
+
+### Alur 5: Search & filter (Level 5)
+
+```
+Pengguna mengetik "mouse" / memilih kategori
+   │
+   ▼
+event "input" / "change" ──▶ applyFilters()
+   │
+   ├─ keyword  = "mouse"
+   ├─ category = "all"
+   ├─ hasil = products.filter(cocokNama && cocokKategori)
+   ├─ renderProducts(hasil)        ← function yang SAMA dengan Level 1
+   └─ updateResultInfo(hasil.length)
+```
+
+> `products` **tidak berubah** saat mencari. Kita hanya menampilkan sebagian datanya. Itu sebabnya hasil filter disimpan di variabel baru, bukan di `products`.
+
+### Alur 6: Statistik (Level 6)
+
+```
+Data berubah (start / add / delete / update)
+   │
+   ▼
+updateStats()
+   ├─ products.length                 → Total Products
+   ├─ calculateTotalStock()   reduce  → Total Stock
+   ├─ countLowStock()         filter  → Low Stock
+   └─ calculateInventoryValue() reduce→ Inventory Value
+```
+
+### Alur 7: localStorage (Level 7)
+
+```
+Halaman dibuka
+   │
+   ▼
+loadProducts()
+   ├─ getItem(STORAGE_KEY)
+   ├─ null?   → pakai dummy data
+   └─ ada?    → products = JSON.parse(...)
+   │
+   ▼
+render & stats
+
+Setiap data berubah ──▶ saveProducts() ──▶ setItem(STORAGE_KEY, JSON.stringify(products))
+```
+
+### Gambaran akhir: satu fungsi "refresh"
+
+Setelah Level 7, setiap kali data berubah, langkahnya akan selalu sama:
+
+```
+ubah products → simpan (saveProducts) → tampilkan (applyFilters) → hitung (updateStats)
+```
+
+Saat langkah yang sama muncul di banyak tempat, itu tanda kode bisa dirapikan. Kita akan membahasnya di tahap refactoring setelah Level 7.
+
+---
+
+## F. TODO Learning Guide
+
+> **Aturan main:** kerjakan berurutan. Setelah setiap TODO, simpan dan cek Console. Jika macet lebih dari 20–30 menit, minta **petunjuk**, bukan jawaban.
+
+### Level 1 — Display Products
+
+| TODO | Yang dikerjakan | Materi | Lokasi |
+|---|---|---|---|
+| 1.1 | `getStockStatus(stock)` | if/else, return, object | script.js bagian 5 |
+| 1.2 | `renderProducts(productList)` | forEach, template literal, innerHTML, property access | script.js bagian 5 |
+| 1.3 | Panggil `renderProducts(products)` | memanggil function | PROGRAM START |
+
+**Clue untuk memulai:** kerjakan TODO 1.1 dan tes dengan `console.log` sebelum menyentuh tabel. Untuk TODO 1.2, mulai dengan `console.log(product.name)` di dalam `forEach` untuk memastikan perulangannya berjalan, baru buat HTML-nya.
+
+**Hasil yang diharapkan:** tabel menampilkan 8 produk dengan harga format Rupiah dan badge berwarna. Keyboard 12 berstatus *In Stock*, USB-C Hub 6 berstatus *Low Stock*, dan Gel Pen 0 berstatus *Out of Stock*.
+
+### Level 2 — Add Products
+
+| TODO | Yang dikerjakan | Materi |
+|---|---|---|
+| 2.1 | `openProductModal()` | classList.add |
+| 2.2 | `closeProductModal()` | classList.remove, form.reset, hidden |
+| 2.3 | Listener tombol buka/tutup modal | addEventListener |
+| 2.4 | `getFormData()` | .value, Number(), trim(), return object |
+| 2.5 | `validateProduct(data)` | if, truthy/falsy, return |
+| 2.6 | `addProduct(data)` | object, push, Date.now() |
+| 2.7 | `handleFormSubmit(event)` | preventDefault, memanggil function, return |
+| 2.8 | Listener submit form | event "submit" |
+
+**Clue untuk memulai:** buat modal bisa dibuka dan ditutup dulu (2.1 → 2.3) sebelum memikirkan data.
+
+**Hasil yang diharapkan:** modal terbuka dan tertutup dengan benar. Form kosong menampilkan pesan error merah. Form valid menambahkan baris baru, menampilkan toast, lalu menutup modal.
+
+### Level 3 — Delete Products
+
+| TODO | Yang dikerjakan | Materi |
+|---|---|---|
+| 3.1 | Panggil `setupActionButtons()` di akhir `renderProducts` | urutan eksekusi |
+| 3.2 | `setupActionButtons()` | querySelectorAll, forEach, dataset, Number() |
+| 3.3 | `openDeleteConfirm(id)` | state, find(), textContent |
+| 3.4 | `closeDeleteConfirm()` | classList, reset state |
+| 3.5 | `deleteProduct(id)` | filter(), assign ulang array |
+| 3.6 | Listener tombol dialog | anonymous function |
+
+**Clue untuk memulai:** di TODO 3.2, cukup `console.log(id)` saat tombol Delete diklik. Kalau ID yang benar muncul, separuh pekerjaan sudah selesai.
+
+**Hasil yang diharapkan:** klik Delete menampilkan dialog dengan nama produk. Cancel menutup dialog. Delete menghapus baris dan menampilkan toast.
+
+### Level 4 — Edit Products
+
+| TODO | Yang dikerjakan | Materi |
+|---|---|---|
+| 4.1 | `openEditModal(id)` | find(), mengisi .value, textContent |
+| 4.2 | `updateProduct(id, data)` | object modification ATAU map + spread |
+| 4.3 | Mode Add/Edit di `handleFormSubmit` | if/else, state |
+| 4.4 | Reset mode di `closeProductModal` | state |
+| 4.5 | Listener tombol Edit | querySelectorAll, dataset |
+
+**Clue untuk memulai:** perhatikan bahwa `editingProductId` adalah satu-satunya hal yang membedakan mode Add dan Edit.
+
+**Hasil yang diharapkan:** klik Edit membuka modal berjudul "Edit Product" dengan data terisi. Update mengubah baris yang benar. Setelah itu, klik Add Product kembali membuka form kosong berjudul "Add Product".
+
+### Level 5 — Search and Filter
+
+| TODO | Yang dikerjakan | Materi |
+|---|---|---|
+| 5.1 | `applyFilters()` | filter, includes, toLowerCase, && |
+| 5.2 | `updateResultInfo(count)` | textContent, hidden, template literal |
+| 5.3 | Listener search & filter | event "input", "change" |
+| 5.4 | Ganti pemanggilan awal dengan `applyFilters()` | refactor kecil |
+
+**Clue untuk memulai:** buat pencarian nama saja dulu, lalu tambahkan kategori setelah pencarian berhasil.
+
+**Hasil yang diharapkan:** mengetik "mouse" hanya menampilkan Wireless Mouse. Kategori "Stationery" menampilkan 2 produk. Kata kunci yang tidak ada menampilkan empty state "No products found".
+
+### Level 6 — Dashboard Statistics
+
+| TODO | Yang dikerjakan | Materi |
+|---|---|---|
+| 6.1 | `calculateTotalStock()` | reduce |
+| 6.2 | `calculateInventoryValue()` | reduce, perkalian |
+| 6.3 | `countLowStock()` | filter + length |
+| 6.4 | `updateStats()` | textContent, formatCurrency |
+| 6.5 | Panggil `updateStats()` di tempat yang tepat | alur data |
+
+**Clue untuk memulai:** pelajari [reduce()](#25-reduce) dulu. Tulis versi `forEach`-nya sebagai pembanding jika bingung.
+
+**Hasil yang diharapkan (dengan dummy data awal):**
+Total Products = **8**, Total Stock = **203**, Low Stock = **4**. Angka-angka ini berubah otomatis setelah add, delete, atau edit.
+
+> Hitung sendiri nilai Inventory Value yang seharusnya muncul (jumlahkan harga × stok untuk 8 produk), lalu cocokkan dengan hasil kodemu. Ini cara yang baik untuk memastikan logikamu benar.
+
+### Level 7 — localStorage
+
+| TODO | Yang dikerjakan | Materi |
+|---|---|---|
+| 7.1 | `saveProducts()` | setItem, JSON.stringify |
+| 7.2 | `loadProducts()` | getItem, null check, JSON.parse |
+| 7.3 | Panggil `loadProducts()` paling awal & `saveProducts()` setiap data berubah | urutan eksekusi |
+
+**Clue untuk memulai:** setelah `saveProducts()` selesai, cek tab **Application → Local Storage** di DevTools. Pastikan datanya muncul sebelum mengerjakan `loadProducts()`.
+
+**Hasil yang diharapkan:** tambahkan, hapus, atau edit produk, lalu refresh. Semua perubahan tetap ada. Hapus key `stockify-products` di DevTools lalu refresh, maka data kembali ke 8 produk awal.
+
+### Checklist Progres
+
+- [x] Level 1 — Display Products
+- [ ] Level 2 — Add Products
+- [ ] Level 3 — Delete Products
+- [ ] Level 4 — Edit Products
+- [ ] Level 5 — Search and Filter
+- [ ] Level 6 — Dashboard Statistics
+- [ ] Level 7 — localStorage
+- [ ] Bonus — Tutup modal dengan klik overlay & tombol Escape
+
+---
+
+## G. Documentation Maintenance
+
+README ini adalah dokumen hidup. Aturannya:
+
+1. **Setiap TODO selesai**, README diperbarui di bagian **"H. Implementation Notes"** yang berisi:
+   - Kode **asli** yang kamu tulis (bukan contoh).
+   - Penjelasan setiap function yang sudah selesai: tujuan, cara kerja langkah demi langkah, method yang dipakai, dan alasan memilihnya.
+   - Alur kerja fitur tersebut.
+2. **Tandai TODO yang sudah selesai** di Checklist Progres (bagian F), di tabel fitur (bagian A), dan di komentar PROGRES di atas `script.js`.
+3. **Tidak mendokumentasikan implementasi yang belum dikerjakan.** Bagian D berisi *materi*, bukan kode Stockify yang sudah jadi.
+4. Jika sebuah function berubah saat refactoring, penjelasannya juga diperbarui.
+5. Seluruh dokumentasi ditulis dalam Bahasa Indonesia.
+
+> **Tips belajar:** coba tulis sendiri dulu penjelasan untuk setiap function yang kamu selesaikan, dengan kata-katamu sendiri, sebelum dirapikan. Jika kamu bisa menjelaskannya, berarti kamu benar-benar paham.
+
+---
+
+## H. Implementation Notes
+
+Bagian ini berisi **kode asli Stockify yang sudah selesai dikerjakan**, beserta penjelasannya. Hanya TODO yang benar-benar sudah selesai yang ditulis di sini.
+
+### Progres TODO
+
+| TODO | Function | Status |
+|---|---|---|
+| 1.1 | `getStockStatus(stock)` | ✅ Selesai |
+| 1.2 | `renderProducts(productList)` | ✅ Selesai |
+| 1.3 | Pemanggilan `renderProducts(products)` | ✅ Selesai |
+| 2.1 – 2.8 | Level 2 — Add Products | ⏳ Berikutnya |
+
+---
+
+### TODO 1.1 — `getStockStatus(stock)`
+
+**Lokasi:** `js/script.js`, bagian 5 (Level 1)
+
+**Tujuan:** menentukan status stok sebuah produk (In Stock / Low Stock / Out of Stock) beserta warna badge-nya.
+
+**Kode**
+```javascript
+function getStockStatus(stock) {
+  if (stock === 0) {
+    return {
+      label: "Out of Stock",
+      className: "badge-danger",
+    };
+  } else if (stock <= LOW_STOCK_LIMIT) {
+    return {
+      label: "Low Stock",
+      className: "badge-warning",
+    };
+  } else {
+    return {
+      label: "In Stock",
+      className: "badge-success",
+    };
+  }
+}
+```
+
+**Cara kerja langkah demi langkah**
+1. Function menerima satu parameter `stock`, yaitu jumlah stok sebuah produk (number).
+2. **Cek pertama:** apakah `stock === 0`? Jika ya, return object "Out of Stock" dan function langsung berhenti.
+3. **Cek kedua** (hanya dijalankan jika cek pertama gagal): apakah `stock <= LOW_STOCK_LIMIT` (10)? Jika ya, return object "Low Stock".
+4. **Jika keduanya gagal**, berarti stok di atas 10, jadi return object "In Stock".
+
+**Mengapa urutannya begitu?**
+Angka 0 memenuhi **kedua** syarat (0 === 0 dan 0 <= 10). `if / else if` berhenti di syarat pertama yang benar. Jika `<= LOW_STOCK_LIMIT` dicek lebih dulu, stok 0 akan salah berlabel "Low Stock". Jadi syarat yang **paling khusus** (tepat 0) harus dicek paling awal.
+
+**Mengapa memakai `LOW_STOCK_LIMIT`, bukan angka 10 langsung?**
+Batas stok rendah juga dipakai di tempat lain (statistik Low Stock di Level 6). Dengan satu konstanta, cukup ubah satu baris jika batasnya ingin diganti, dan semua bagian ikut menyesuaikan.
+
+**Hasil tes**
+```javascript
+getStockStatus(0);   // { label: "Out of Stock", className: "badge-danger" }
+getStockStatus(5);   // { label: "Low Stock",    className: "badge-warning" }
+getStockStatus(50);  // { label: "In Stock",     className: "badge-success" }
+```
+
+#### 📌 Learning Note: kenapa me-return object, bukan string?
+
+**Masalahnya:** `return` hanya bisa mengirim **satu nilai**. Padahal untuk menampilkan badge, kita butuh **dua informasi**:
+
+| Informasi | Contoh | Dipakai untuk |
+|---|---|---|
+| Teks badge | `"Low Stock"` | Isi yang **dibaca** pengguna |
+| Class CSS | `"badge-warning"` | **Warna** badge (diatur CSS) |
+
+**Solusinya:** bungkus dua informasi itu ke dalam **satu object**. Object tetap dihitung "satu nilai", tetapi di dalamnya ada banyak property. Ibaratnya, kita mengirim satu kotak paket berisi dua barang.
+
+**Bandingkan dengan cara lain yang lebih buruk:**
+
+*Cara A: dua function terpisah*
+```javascript
+function getStockLabel(stock) {
+  if (stock === 0) { return "Out of Stock"; }
+  else if (stock <= LOW_STOCK_LIMIT) { return "Low Stock"; }
+  else { return "In Stock"; }
+}
+
+function getStockClass(stock) {
+  if (stock === 0) { return "badge-danger"; }
+  else if (stock <= LOW_STOCK_LIMIT) { return "badge-warning"; }
+  else { return "badge-success"; }
+}
+```
+Kedua function menulis **logika if/else yang sama persis dua kali**. Kalau suatu hari aturannya berubah (misalnya ditambah status "Overstock"), kamu harus ingat mengubah dua tempat. Lupa satu, maka label dan warnanya tidak cocok lagi.
+
+*Cara B: return string saja, lalu cek lagi*
+```javascript
+const label = getStockStatus(stock); // "Low Stock"
+let className;
+if (label === "Low Stock") { className = "badge-warning"; }
+// ... if lagi untuk status lain
+```
+Ini juga mengulang pengecekan. Selain itu, salah ketik `"Low stock"` (s kecil) bisa membuat warnanya hilang tanpa error.
+
+**Dengan object**, keputusan "stok ini statusnya apa" hanya dibuat **di satu tempat**, dan teks serta warnanya selalu **satu paket**, jadi tidak mungkin tertukar.
+
+**Cara memakai hasilnya**
+```javascript
+const status = getStockStatus(6);
+
+console.log(status);           // { label: "Low Stock", className: "badge-warning" }
+console.log(status.label);     // "Low Stock"
+console.log(status.className); // "badge-warning"
+```
+1. Hasil function (object) disimpan ke variabel `status`.
+2. Isi object diambil dengan **dot notation**: `status.label` dan `status.className`.
+
+Di TODO 1.2, kedua nilai ini akan dimasukkan ke HTML badge:
+```html
+<span class="badge ???">???</span>
+```
+`className` mengisi atribut `class` (menentukan warna), sedangkan `label` mengisi teks di dalam tag (yang dibaca pengguna).
+
+> **Pola yang perlu diingat:** jika sebuah function perlu menghasilkan **beberapa informasi yang saling berhubungan**, kembalikan **object**. Pola ini akan dipakai lagi di TODO 2.4 (`getFormData()`), yang mengembalikan `name`, `category`, `price`, dan `stock` sekaligus.
+
+---
+
+### TODO 1.2 — `renderProducts(productList)`
+
+**Lokasi:** `js/script.js`, bagian 5 (Level 1)
+
+**Tujuan:** menampilkan setiap produk di dalam `productList` sebagai satu baris `<tr>` di tabel.
+
+**Kode**
+```javascript
+function renderProducts(productList) {
+  productTableBody.innerHTML = "";
+  productList.forEach((product) => {
+    const statusStock = getStockStatus(product.stock);
+    productTableBody.innerHTML += `
+  <tr>
+    <td>
+      <div class="product-cell">
+        <span class="product-name">${product.name}</span>
+        <span class="product-id">ID: ${product.id}</span>
+      </div>
+    </td>
+    <td><span class="category-tag">${product.category}</span></td>
+    <td class="text-right num">${formatCurrency(product.price)}</td>
+    <td class="text-right num">${product.stock}</td>
+    <td><span class="badge ${statusStock.className}">${statusStock.label}</span></td>
+    <td class="text-right">
+      <div class="row-actions">
+        <button type="button" class="btn-action btn-edit" data-id="${product.id}">Edit</button>
+        <button type="button" class="btn-action btn-delete" data-id="${product.id}">Delete</button>
+      </div>
+    </td>
+  </tr>
+    `;
+  });
+  setupActionButtons();
+}
+```
+
+**Cara kerja langkah demi langkah**
+1. **`productTableBody.innerHTML = ""`** mengosongkan isi `<tbody>`. Function ini akan dipanggil berkali-kali (setelah add, delete, edit, dan search). Tanpa langkah ini, baris lama tetap ada dan baris baru ditambahkan di bawahnya, sehingga tabel jadi dobel.
+2. **`productList.forEach((product) => { ... })`** mengulang setiap produk. Di setiap putaran, `product` berisi satu object produk.
+3. **`const statusStock = getStockStatus(product.stock)`** memanggil function TODO 1.1 dengan **angka stok** produk tersebut, lalu menyimpan object hasilnya (`{ label, className }`) ke variabel. Karena ditulis di dalam `forEach`, setiap produk mendapat `statusStock` miliknya sendiri.
+4. **`productTableBody.innerHTML += \`...\``** membuat satu baris HTML dengan template literal, lalu **menambahkannya** ke isi tabel. Operator `+=` menambah tanpa menghapus baris sebelumnya. Kalau memakai `=`, hanya baris terakhir yang tersisa.
+5. Di dalam template, setiap `${...}` diganti dengan nilai sebenarnya:
+   - `${product.name}`, `${product.category}`, `${product.stock}`, `${product.id}` diisi dengan property object produk.
+   - `${formatCurrency(product.price)}` adalah **pemanggilan function** di dalam template. Angka `450000` diubah menjadi teks `Rp 450.000`.
+   - `${statusStock.className}` mengisi class badge (warna), dan `${statusStock.label}` mengisi teks badge.
+   - `data-id="${product.id}"` menempelkan ID produk ke tombol Edit dan Delete. Atribut ini **belum dipakai** sekarang, tetapi akan dibaca di Level 3 dan 4 (lihat [D.30](#30-data-attribute-dan-dataset)).
+6. **`setupActionButtons()`** dipanggil di akhir (TODO 3.1). Saat ini isinya masih kosong, sehingga belum melakukan apa-apa.
+
+**Mengapa memakai parameter `productList`, bukan langsung `products`?**
+Supaya function ini bisa menampilkan **daftar apa pun**. Sekarang yang dikirim adalah semua produk. Di Level 5, yang dikirim adalah **hasil pencarian**. Satu function bisa dipakai untuk dua kebutuhan.
+
+**Arrow function:** `(product) => { ... }` sama artinya dengan `function (product) { ... }`. Keduanya boleh dipakai.
+
+---
+
+### TODO 1.3 — Memanggil `renderProducts`
+
+**Lokasi:** `js/script.js`, bagian 13 (PROGRAM START)
+
+```javascript
+renderProducts(products);
+```
+
+**Penjelasan**
+- Membuat function **tidak sama** dengan menjalankannya. Function `renderProducts` baru bekerja saat **dipanggil**.
+- Baris ini berada di bagian paling bawah file, **di luar** function mana pun. Akibatnya, baris ini langsung dijalankan saat browser selesai membaca `script.js`, yaitu ketika halaman dibuka.
+- Argumennya adalah `products` (array dummy data), yang masuk ke parameter `productList`.
+
+**Urutan eksekusi saat halaman dibuka**
+```
+Browser membaca script.js dari atas ke bawah
+  ├─ membuat data products, konstanta, state
+  ├─ mengambil elemen DOM (querySelector)
+  ├─ MENDAFTARKAN semua function (belum dijalankan)
+  └─ renderProducts(products)  ← baris pertama yang benar-benar "bekerja"
+        └─ forEach → getStockStatus → innerHTML += ...
+              └─ tabel tampil di layar
+```
+
+#### 📌 Learning Note: bug yang diam-diam (`getStockStatus(product)` vs `getStockStatus(product.stock)`)
+
+Di percobaan pertama, kodenya adalah `getStockStatus(produk)`, yaitu mengirim **seluruh object**. Apa yang terjadi di dalam function?
+
+```javascript
+// stock sekarang berisi { id: 7, name: "Gel Pen Set", ..., stock: 0 }
+
+if (stock === 0)                  // object === 0  → false (object bukan angka)
+else if (stock <= LOW_STOCK_LIMIT) // object <= 10 → false (object tidak bisa dibandingkan dengan angka)
+else                              // → masuk ke sini
+```
+
+1. **`object === 0`** bernilai `false`. `===` membandingkan **nilai dan tipe**, dan object jelas bukan number.
+2. **`object <= 10`** juga `false`. Saat object dibandingkan dengan angka, JavaScript mencoba mengubahnya menjadi angka, dan hasilnya `NaN` (*Not a Number*). Perbandingan apa pun dengan `NaN` selalu `false`.
+3. Karena dua syarat gagal, semua produk masuk ke `else`. **Semua badge menjadi "In Stock"**, termasuk Gel Pen yang stoknya 0.
+
+**Bagian paling berbahaya:** tidak ada error merah sama sekali di Console. Program tetap "jalan", tetapi hasilnya salah. Bug seperti ini disebut **silent bug**.
+
+**Pelajaran:**
+- Perhatikan **tipe data** yang dibutuhkan parameter. `getStockStatus(stock)` membutuhkan number, jadi kirim `product.stock`, bukan `product`.
+- Kode tanpa error belum tentu benar. Selalu cek **hasilnya**, misalnya apakah produk berstok 0 benar-benar menampilkan "Out of Stock".
+
+---
+
+## Future Development
+
+Setelah frontend selesai, Stockify dapat dikembangkan menjadi aplikasi full-stack:
+
+- **PHP** sebagai backend (menyediakan data lewat API).
+- **MySQL** sebagai database. Struktur object produk (`id`, `name`, `category`, `price`, `stock`) sudah dirancang supaya mudah menjadi tabel database.
+- **localStorage** nantinya diganti dengan Fetch API untuk mengambil dan mengirim data ke server.
+
+Untuk saat ini, fokusnya adalah fundamental JavaScript.

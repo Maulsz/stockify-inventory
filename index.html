@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Stockify is a simple inventory management dashboard for tracking products and stock levels.">
+  <title>Stockify — Inventory Management</title>
+
+  <!-- Ikon tab browser -->
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+
+  <!-- Font: Plus Jakarta Sans dari Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- defer: script dijalankan SETELAH seluruh HTML selesai dibaca browser -->
+  <script src="js/script.js" defer></script>
+</head>
+<body>
+  <div class="app">
+
+    <!-- ======================================================
+         SIDEBAR
+         ====================================================== -->
+    <aside class="sidebar">
+      <a href="#overview" class="brand">
+        <img src="assets/logo.svg" alt="" width="32" height="32">
+        <span class="brand-name">Stockify</span>
+      </a>
+
+      <nav class="sidebar-nav" aria-label="Main navigation">
+        <a href="#overview" class="nav-link is-active" aria-current="page">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="9" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="5" rx="1.5"></rect>
+            <rect x="14" y="12" width="7" height="9" rx="1.5"></rect>
+            <rect x="3" y="16" width="7" height="5" rx="1.5"></rect>
+          </svg>
+          <span>Dashboard</span>
+        </a>
+        <a href="#products" class="nav-link">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"></path>
+            <path d="m3 8 9 5 9-5"></path>
+            <path d="M12 13v8"></path>
+          </svg>
+          <span>Products</span>
+        </a>
+      </nav>
+    </aside>
+
+    <!-- ======================================================
+         KONTEN UTAMA
+         ====================================================== -->
+    <main class="main">
+
+      <!-- Header halaman -->
+      <header class="page-header">
+        <div>
+          <p class="page-eyebrow">Inventory</p>
+          <h1 class="page-title">Dashboard</h1>
+          <p class="page-subtitle">Track your products, stock levels, and items that need restocking.</p>
+        </div>
+        <button type="button" class="btn btn-primary" id="add-product-btn">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14M5 12h14"></path>
+          </svg>
+          <span>Add Product</span>
+        </button>
+      </header>
+
+      <!-- Statistics cards
+           Nilai "—" akan diganti JavaScript pada Level 6 -->
+      <section class="stats" id="overview" aria-label="Inventory summary">
+        <article class="stat-card">
+          <div class="stat-header">
+            <h2 class="stat-label">Total Products</h2>
+            <span class="stat-icon">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"></path>
+                <path d="m3 8 9 5 9-5"></path>
+                <path d="M12 13v8"></path>
+              </svg>
+            </span>
+          </div>
+          <p class="stat-value" id="total-products">—</p>
+          <p class="stat-hint">Unique items in inventory</p>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-header">
+            <h2 class="stat-label">Total Stock</h2>
+            <span class="stat-icon">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z"></path>
+                <path d="m3 12 9 4.5 9-4.5"></path>
+                <path d="m3 16.5 9 4.5 9-4.5"></path>
+              </svg>
+            </span>
+          </div>
+          <p class="stat-value" id="total-stock">—</p>
+          <p class="stat-hint">Units across all products</p>
+        </article>
+
+        <article class="stat-card stat-card-warning">
+          <div class="stat-header">
+            <h2 class="stat-label">Low Stock</h2>
+            <span class="stat-icon">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"></path>
+                <path d="M12 9v4M12 17h.01"></path>
+              </svg>
+            </span>
+          </div>
+          <p class="stat-value" id="low-stock-count">—</p>
+          <p class="stat-hint">Products with 10 units or fewer</p>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-header">
+            <h2 class="stat-label">Inventory Value</h2>
+            <span class="stat-icon">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2" y="6" width="20" height="13" rx="2"></rect>
+                <path d="M2 10h20"></path>
+                <path d="M16 15h2"></path>
+              </svg>
+            </span>
+          </div>
+          <p class="stat-value" id="inventory-value">—</p>
+          <p class="stat-hint">Total value of stock on hand</p>
+        </article>
+      </section>
+
+      <!-- Panel daftar produk -->
+      <section class="panel" id="products" aria-labelledby="products-title">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title" id="products-title">Products</h2>
+            <p class="panel-subtitle" id="product-count">Manage every item in your inventory</p>
+          </div>
+
+          <div class="toolbar">
+            <div class="search-field">
+              <label for="search-input" class="visually-hidden">Search products</label>
+              <svg class="icon search-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle>
+                <path d="m20 20-3.5-3.5"></path>
+              </svg>
+              <input type="search" id="search-input" class="form-control" placeholder="Search by product name..." autocomplete="off">
+            </div>
+
+            <label for="category-filter" class="visually-hidden">Filter by category</label>
+            <select id="category-filter" class="form-control">
+              <option value="all">All Categories</option>
+              <option value="Electronics">Electronics</option>
+              <option value="Accessories">Accessories</option>
+              <option value="Furniture">Furniture</option>
+              <option value="Stationery">Stationery</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="product-table">
+            <thead>
+              <tr>
+                <th scope="col">Product</th>
+                <th scope="col">Category</th>
+                <th scope="col" class="text-right">Price</th>
+                <th scope="col" class="text-right">Stock</th>
+                <th scope="col">Status</th>
+                <th scope="col" class="text-right"><span class="visually-hidden">Actions</span></th>
+              </tr>
+            </thead>
+
+            <!-- Baris produk akan dibuat oleh JavaScript (Level 1).
+
+                 Contoh struktur SATU baris yang harus dihasilkan JavaScript
+                 (class-class ini sudah diberi style di style.css):
+
+                 <tr>
+                   <td>
+                     <div class="product-cell">
+                       <span class="product-name">Mechanical Keyboard</span>
+                       <span class="product-id">ID: 1</span>
+                     </div>
+                   </td>
+                   <td><span class="category-tag">Electronics</span></td>
+                   <td class="text-right num">Rp 450.000</td>
+                   <td class="text-right num">12</td>
+                   <td><span class="badge badge-success">In Stock</span></td>
+                   <td class="text-right">
+                     <div class="row-actions">
+                       <button type="button" class="btn-action btn-edit" data-id="1">Edit</button>
+                       <button type="button" class="btn-action btn-delete" data-id="1">Delete</button>
+                     </div>
+                   </td>
+                 </tr>
+
+                 Pilihan class badge: badge-success, badge-warning, badge-danger
+            -->
+            <tbody id="product-table-body"></tbody>
+          </table>
+        </div>
+
+        <!-- Empty state: ditampilkan ketika tidak ada produk yang cocok (Level 5) -->
+        <div class="empty-state" id="empty-state" hidden>
+          <span class="empty-state-icon">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="m20 20-3.5-3.5"></path>
+            </svg>
+          </span>
+          <h3 class="empty-state-title">No products found</h3>
+          <p class="empty-state-text">Try a different keyword or category, or add a new product.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ======================================================
+       MODAL: ADD / EDIT PRODUCT
+       Dibuka dengan menambahkan class "is-open" (Level 2)
+       ====================================================== -->
+  <div class="modal-overlay" id="product-modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-title">Add Product</h2>
+        <button type="button" class="icon-btn" id="close-modal-btn" aria-label="Close">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <!-- novalidate: validasi dilakukan oleh JavaScript (latihan conditional) -->
+      <form id="product-form" novalidate>
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="product-name">Product Name</label>
+            <input type="text" id="product-name" class="form-control" placeholder="e.g. Wireless Mouse" autocomplete="off">
+          </div>
+
+          <div class="form-group">
+            <label for="product-category">Category</label>
+            <select id="product-category" class="form-control">
+              <option value="">Select a category</option>
+              <option value="Electronics">Electronics</option>
+              <option value="Accessories">Accessories</option>
+              <option value="Furniture">Furniture</option>
+              <option value="Stationery">Stationery</option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="product-price">Price (IDR)</label>
+              <input type="number" id="product-price" class="form-control" placeholder="0" min="0" step="1000">
+            </div>
+            <div class="form-group">
+              <label for="product-stock">Stock</label>
+              <input type="number" id="product-stock" class="form-control" placeholder="0" min="0" step="1">
+            </div>
+          </div>
+
+          <!-- Pesan error validasi (Level 2) -->
+          <p class="form-error" id="form-error" role="alert" hidden></p>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancel-modal-btn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="submit-product-btn">Save Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================
+       CONFIRMATION DIALOG: DELETE PRODUCT (Level 3)
+       ====================================================== -->
+  <div class="modal-overlay" id="confirm-modal">
+    <div class="modal modal-small" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+      <div class="confirm-body">
+        <span class="confirm-icon">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18"></path>
+            <path d="M8 6V4h8v2"></path>
+            <path d="M19 6l-1 14H6L5 6"></path>
+            <path d="M10 11v6M14 11v6"></path>
+          </svg>
+        </span>
+        <h2 class="modal-title" id="confirm-title">Delete product?</h2>
+        <p class="confirm-message" id="confirm-message">This product will be permanently removed from your inventory.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="cancel-delete-btn">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirm-delete-btn">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notifikasi singkat (toast) -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
