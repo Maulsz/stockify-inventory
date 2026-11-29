@@ -224,8 +224,8 @@ User sudah nyaman dengan pola respons di bawah. **Pertahankan pola yang sama wal
 | | |
 |---|---|
 | Level aktif | **Level 2 — Add Products** (dimulai 2026-11-28) |
-| Selesai | **Level 1 selesai** (2026-11-28): TODO 1.1, 1.2, 1.3 benar, terverifikasi di browser, dan didokumentasikan di README H (termasuk Learning Note "silent bug" saat mengirim object ke `getStockStatus`) |
-| Sedang dikerjakan | TODO 2.1–2.3, review ketiga (2026-11-29). 2.1 & 2.2 sudah benar (aksi saja; 2.2 juga reset form + `formError.hidden = true`). 2.3: ketiga listener ditulis **dengan `()`** (`openProductModal()`), sehingga terbukti di tes headless: function langsung jalan saat halaman dibuka (open, close, close), dan klik tombol tidak melakukan apa-apa. Menunggu user menghapus `()` dan menjelaskan kenapa (pertanyaan yang sudah 3x diajukan). Setelah benar: dokumentasikan 2.1–2.3 di README H + Learning Note "tanpa ()" |
-| Berikutnya | Level 2 dimulai dari TODO 2.1–2.3 saja (buka/tutup modal: classList + addEventListener). Jelaskan konsepnya dulu sebelum memberi tugas |
-| Catatan pemahaman | User belum paham `data-id`/`dataset` dan struktur template baris. README D.30 sudah diperluas (2026-11-28). Pastikan user paham sebelum Level 3 |
+| Selesai | **Level 1 selesai** (2026-11-28): TODO 1.1, 1.2, 1.3 benar, terverifikasi di browser, dan didokumentasikan di README H (termasuk Learning Note "silent bug" saat mengirim object ke `getStockStatus`). **TODO 2.1–2.5 selesai** (2026-11-29): modal buka/tutup, `getFormData()`, dan `validateProduct()` benar; diuji 9 skenario validasi (9/9 lolos); didokumentasikan di README H + materi D.21 diperluas ("perjalanan data form", kosong vs 0, `.value` vs `productData`). |
+| Sedang dikerjakan | **TODO 2.6 — `addProduct(productData)`** (belum dimulai). Materi: object baru, `Date.now()`, `push()`, `renderProducts()`, `showToast()`. |
+| Berikutnya | 2.6 `addProduct()` → 2.7 `handleFormSubmit()` → 2.8 listener `submit` |
+| Catatan pemahaman | User sudah bisa menjelaskan: listener tanpa `()`; kenapa cek kosong pakai `.value` sedangkan cek angka pakai `productData`; dan bahwa tabel tidak berubah sampai `renderProducts()` dipanggil ulang. `data-id`/`dataset` belum dikonfirmasi paham — pastikan sebelum Level 3. |
 | Pertanyaan terbuka untuk user | — (pertanyaan `productList` vs `products` belum pernah dijawab user, tapi sudah dijelaskan di README H. Bisa ditanyakan ulang secara singkat) |

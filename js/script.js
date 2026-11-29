@@ -397,6 +397,12 @@ function closeProductModal() {
 // - Coba console.log(getFormData()) untuk memastikan hasilnya benar.
 function getFormData() {
   // Tulis kode kamu di sini
+  return {
+    name: nameInput.value.trim(),
+    category: categoryInput.value,
+    price: Number(priceInput.value),
+    stock: Number(stockInput.value),
+  };
 }
 
 // ----------------------------------------------------------
@@ -422,6 +428,21 @@ function getFormData() {
 // - Kalau semua lolos, return "" di baris terakhir.
 function validateProduct(productData) {
   // Tulis kode kamu di sini
+  if (productData.name === "") {
+    return "Product name is required.";
+  } else if (productData.category === "") {
+    return "Please select a category.";
+  } else if (priceInput.value === "") {
+    return "Price must be 0 or more.";
+  } else if (productData.price < 0) {
+    return "Price must be 0 or more.";
+  } else if (stockInput.value === "") {
+    return "Stock must be 0 or more.";
+  } else if (productData.stock < 0) {
+    return "Stock must be 0 or more.";
+  }
+
+  return "";
 }
 
 // ----------------------------------------------------------

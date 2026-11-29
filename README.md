@@ -42,7 +42,7 @@
 |---|---|---|
 | 1 | Dashboard overview | ✅ UI selesai |
 | 2 | Product list | ✅ Selesai (Level 1) |
-| 3 | Add new product | ⏳ Level 2 |
+| 3 | Add new product | 🟡 Modal & validasi selesai (2.1–2.5) |
 | 4 | Delete product | ⏳ Level 3 |
 | 5 | Edit product | ⏳ Level 4 |
 | 6 | Search products | ⏳ Level 5 |
@@ -52,7 +52,7 @@
 | 10 | Low stock indicator | 🟡 Badge selesai (Level 1), card di Level 6 |
 | 11 | Data tersimpan setelah refresh | ⏳ Level 7 |
 
-> Status saat ini: **HTML dan CSS sudah selesai. Level 1 (Display Products) selesai**, jadi tabel menampilkan produk lengkap dengan badge status. Statistik masih "—" dan tombol-tombol belum berfungsi. Semua itu akan dikerjakan di level berikutnya.
+> Status saat ini: **HTML dan CSS sudah selesai. Level 1 (Display Products) selesai**, jadi tabel menampilkan produk lengkap dengan badge status. Di Level 2, modal Add Product sudah bisa dibuka/ditutup dan formnya sudah divalidasi (TODO 2.1–2.5), tetapi data **belum tersimpan** ke array. Statistik masih "—", dan tombol Edit/Delete belum berfungsi.
 
 ---
 
@@ -887,6 +887,39 @@ console.log(students.length); // 2
 - `products = products.push(item)` → SALAH. `push` me-return **jumlah item** (angka), bukan array. Cukup tulis `products.push(item)`.
 - Lupa memperbarui tampilan setelah push.
 
+#### Membuat ID unik dengan `Date.now()`
+
+Setiap produk butuh `id` yang **unik**. Kalau semua produk baru diberi `id: 9` terus, lama-lama ada banyak produk dengan ID sama, dan `find()` / `filter()` akan mengambil produk yang salah.
+
+`Date.now()` mengembalikan **jumlah milidetik** yang sudah berlalu sejak 1 Januari 1970 sampai saat ini. Karena waktu terus berjalan, hasilnya selalu berbeda setiap kali dipanggil.
+
+```javascript
+Date.now();   // contoh: 1764379200000
+Date.now();   // beberapa saat kemudian: 1764379203512
+```
+
+**Contoh dengan data lain:**
+```javascript
+const students = [];
+
+function addStudent(name) {
+  const student = {
+    id: Date.now(),
+    name: name,
+  };
+  students.push(student);
+}
+
+addStudent("Budi");
+addStudent("Sari");
+// id Budi dan Sari berbeda, walaupun namanya bisa sama
+```
+
+**Kenapa tidak memakai `products.length + 1`?**
+Karena `length` berubah saat produk dihapus. Kalau produk ke-3 dihapus, `length` menjadi 7, lalu produk baru mendapat `id: 8` — padahal `id: 8` mungkin sudah dipakai. Hasilnya **ID dobel**, dan fitur Delete/Edit bisa menghapus atau mengubah produk yang salah.
+
+**Catatan:** `Date.now()` menghasilkan **number**, jadi cocok dengan `id` produk yang juga number. Ini penting nanti saat ID dari `dataset` dibandingkan (lihat [D.30](#30-data-attribute-dan-dataset)).
+
 ---
 
 ### 14. Spread Operator
@@ -1268,6 +1301,37 @@ Number("");       // 0     (perhatikan!)
 Number("abc");    // NaN   (Not a Number)
 ```
 
+#### ⚠️ Jebakan penting: `Number("")` menghasilkan `0`
+
+Ini masalah yang bikin validasi form gampang bolong.
+
+```javascript
+Number("");    // 0
+Number("0");   // 0
+```
+
+Dua situasi yang **berbeda** berubah menjadi angka yang **sama**:
+
+| Yang dilakukan pengguna | `.value` (string asli) | Setelah `Number()` |
+|---|---|---|
+| Kolom dibiarkan kosong | `""` | `0` |
+| Sengaja mengetik `0` | `"0"` | `0` |
+
+Kalau kamu hanya memeriksa hasil `Number()`-nya, kamu tidak bisa membedakan keduanya. Padahal artinya jauh berbeda: yang pertama **"belum diisi"**, yang kedua **"nilainya memang nol"**.
+
+**Analogi:** dua siswa mengumpulkan lembar jawaban. Satu menulis angka `0`, satu lagi kosong sama sekali. Kalau guru menganggap lembar kosong sebagai `0`, keduanya terlihat sama — padahal siswa kedua belum menjawab.
+
+**Solusinya: periksa dua hal yang berbeda.**
+
+| Yang dicek | Pakai apa | Contoh |
+|---|---|---|
+| Kolom kosong? | **string asli** `.value` | `priceInput.value === ""` |
+| Angka negatif? | **hasil** `Number()` | `productData.price < 0` |
+
+Itu sebabnya di **TODO 2.5** disarankan mengecek `priceInput.value === ""` **selain** mengecek `productData.price < 0`. Kalau hanya mengecek `< 0`, input kosong akan lolos karena `0 < 0` bernilai `false`.
+
+**Penerapan di Stockify:** kalau pengguna hanya mengisi nama dan kategori lalu langsung klik Save, `getFormData()` menghasilkan `price: 0` dan `stock: 0`. Tanpa pengecekan `.value`, produk tersimpan dengan harga Rp 0 tanpa pesan error.
+
 **Method `.trim()`**
 Menghapus spasi di awal dan akhir string: `"  Mouse  ".trim()` menghasilkan `"Mouse"`. Berguna supaya input berisi spasi saja dianggap kosong.
 
@@ -1276,6 +1340,138 @@ Menghapus spasi di awal dan akhir string: `"  Mouse  ".trim()` menghasilkan `"Mo
 - **TODO 4.1**: mengisi input dengan data produk lama (`nameInput.value = ...`).
 - **TODO 2.2**: `productForm.reset()` untuk membersihkan form.
 - **TODO 5.1**: membaca `searchInput.value` dan `categoryFilter.value`.
+
+#### Perjalanan data form: dari `<input>` sampai `productData`
+
+Bagian ini menjelaskan **kenapa** ada dua bentuk data yang berbeda. Baca pelan-pelan, karena hampir semua kebingungan di TODO 2.4–2.5 berasal dari sini.
+
+**Langkah 1 — HTML menyimpan teks**
+
+```html
+<input type="number" id="product-price" value="-5000">
+```
+
+Walaupun `type="number"`, yang disimpan di dalam elemen tetap **teks**: `"-5000"`.
+
+**Langkah 2 — JavaScript membaca teks itu**
+
+```javascript
+priceInput.value;   // "-5000"   ← STRING
+```
+
+`.value` **selalu** menghasilkan string. Ini titik paling penting: pada tahap ini, JavaScript belum tahu itu angka. Buat dia, `"-5000"` sama saja jenisnya dengan `"Mouse"`.
+
+**Langkah 3 — Konversi tipe dengan `Number()`**
+
+```javascript
+Number("-5000");   // -5000   ← NUMBER
+```
+
+Sekarang nilainya benar-benar angka, sehingga bisa dibandingkan (`< 0`), dijumlahkan, dan dikali.
+
+**Langkah 4 — Dibungkus menjadi satu object**
+
+```javascript
+{
+  name: "Mouse",
+  category: "Electronics",
+  price: -5000,     // number
+  stock: 34,        // number
+}
+```
+
+**Langkah 5 — Object itu diterima sebagai `productData`**
+
+```javascript
+function validateProduct(productData) {
+  // productData.price  → -5000 (number)
+}
+```
+
+> **`productData` itu apa?** Cuma **nama parameter**, bukan sesuatu yang istimewa. Nama itu bebas: boleh `data`, `product`, `formData`, dan hasilnya sama saja. Yang penting adalah **bentuk nilainya**: sebuah object hasil `getFormData()`. Jadi ketika membaca `productData.price`, artinya "ambil property `price` dari object yang dikirim ke function ini".
+
+**Ringkasnya:**
+
+```
+<input value="-5000">
+      │  .value              (string)
+      ▼
+   "-5000"
+      │  Number(...)         (konversi)
+      ▼
+    -5000
+      │  dibungkus object
+      ▼
+{ ..., price: -5000, ... }
+      │  dikirim sebagai argument
+      ▼
+validateProduct(productData)   ← productData.price = -5000 (number)
+```
+
+**Aturan praktisnya:**
+
+| Pertanyaan | Pakai tahap mana | Contoh |
+|---|---|---|
+| "Kolomnya sudah diisi?" | string mentah | `priceInput.value === ""` |
+| "Nilainya negatif?" | number hasil konversi | `productData.price < 0` |
+| "Namanya kosong?" | string di object | `productData.name === ""` |
+
+**Contoh dengan data lain (bukan Stockify)**
+
+```javascript
+// <input id="age" value="17">
+const rawAge = ageInput.value;   // "17"   (string)
+const age = Number(rawAge);      // 17     (number)
+
+rawAge === "";    // false  → kolom ada isinya
+age >= 17;        // true   → umurnya cukup
+```
+
+Kalau kolomnya kosong:
+
+```javascript
+const rawAge = "";          // string kosong
+const age = Number("");     // 0  ← perhatikan, bukan NaN
+
+rawAge === "";              // true  → kolom kosong
+age >= 17;                  // false → tapi bukan karena kosong, melainkan karena 0 < 17
+```
+
+Di sinilah bahayanya: `age` bernilai `0`, sehingga informasi "kosong" sudah tidak bisa dilihat dari `age` lagi.
+
+**Kesalahan umum**
+- Mengira `type="number"` membuat `.value` otomatis number. Tetap string.
+- Membandingkan dua tipe berbeda tanpa sadar: `"100" < 9` bernilai `false`, sedangkan `100 < 9` juga `false` — tetapi `"100" < "9"` bernilai `true` karena string dibandingkan huruf per huruf. Hasilnya bisa membingungkan.
+- Memakai `productData.price === ""` untuk cek kosong. Selalu `false`, karena `productData.price` sudah number.
+
+#### Dua cara mengambil data form: `productData.price` vs `priceInput.value`
+
+Setelah `getFormData()` selesai, data form sebenarnya ada di **dua tempat** dengan bentuk berbeda:
+
+| | `priceInput.value` | `productData.price` |
+|---|---|---|
+| Sumber | Langsung dari elemen `<input>` (DOM) | Object hasil `getFormData()` |
+| Tipe data | **Selalu string** | **Number** (sudah lewat `Number()`) |
+| Saat kolom kosong | `""` | `0` |
+| Saat pengguna mengetik `0` | `"0"` | `0` |
+| Bisa membedakan kosong vs `0`? | ✅ Bisa | ❌ Tidak |
+| Cocok untuk | Cek "sudah diisi belum", cek format mentah | Hitung, bandingkan angka, simpan ke array |
+
+**Keunggulan masing-masing**
+- **`.value`** adalah satu-satunya cara mengetahui kolom **belum diisi**. Nilainya mentah, jadi bisa dipakai untuk mengecek hal seperti "isinya cuma spasi" atau "formatnya aneh".
+- **`productData`** sudah bersih tipenya (number), sehingga aman untuk perbandingan `< 0`, penjumlahan, dan disimpan ke array atau localStorage. Function yang menerima object juga tidak bergantung pada DOM, jadi lebih mudah dipakai ulang dan dites.
+
+**Mana yang dipakai? Keduanya, sesuai tugasnya.**
+
+| Pertanyaan yang ingin dijawab | Yang dipakai |
+|---|---|
+| "Kolom price diisi atau kosong?" | `priceInput.value === ""` (string mentah) |
+| "Harga negatif atau tidak?" | `productData.price < 0` (angka) |
+| "Nama kosong?" | `productData.name === ""` (aman, karena tidak diubah dengan `Number()`) |
+
+**Kenapa harus begitu?** Informasi "kosong" **hilang** setelah diubah menjadi angka, karena `Number("")` menjadi `0`. Jadi pertanyaan "kosong atau tidak" harus dijawab **sebelum** konversi, memakai string mentah. Sebaliknya, untuk menilai **angka**-nya, pakai yang sudah berbentuk number.
+
+> **Kesalahan yang mudah terjadi:** menulis `productData.price === ""`. Ini **selalu false**, karena `productData.price` adalah number (`0`), dan `0 === ""` bernilai `false` (beda tipe). Akibatnya input kosong lolos validasi tanpa error.
 
 **Kesalahan umum**
 - Lupa `Number()`, sehingga harga tersimpan sebagai string dan total stok menjadi `"1234..."`.
@@ -2190,7 +2386,12 @@ Bagian ini berisi **kode asli Stockify yang sudah selesai dikerjakan**, beserta 
 | 1.1 | `getStockStatus(stock)` | ✅ Selesai |
 | 1.2 | `renderProducts(productList)` | ✅ Selesai |
 | 1.3 | Pemanggilan `renderProducts(products)` | ✅ Selesai |
-| 2.1 – 2.8 | Level 2 — Add Products | ⏳ Berikutnya |
+| 2.1 | `openProductModal()` | ✅ Selesai |
+| 2.2 | `closeProductModal()` | ✅ Selesai |
+| 2.3 | Listener tombol buka/tutup modal | ✅ Selesai |
+| 2.4 | `getFormData()` | ✅ Selesai |
+| 2.5 | `validateProduct(data)` | ✅ Selesai |
+| 2.6 – 2.8 | Sisa Level 2 — Add Products | ⏳ Berikutnya |
 
 ---
 
@@ -2403,6 +2604,239 @@ else                              // → masuk ke sini
 **Pelajaran:**
 - Perhatikan **tipe data** yang dibutuhkan parameter. `getStockStatus(stock)` membutuhkan number, jadi kirim `product.stock`, bukan `product`.
 - Kode tanpa error belum tentu benar. Selalu cek **hasilnya**, misalnya apakah produk berstok 0 benar-benar menampilkan "Out of Stock".
+
+---
+
+### TODO 2.1 — `openProductModal()`
+
+**Lokasi:** `js/script.js`, bagian 6 (Level 2)
+
+**Tujuan:** menampilkan modal form Add Product.
+
+**Kode**
+```javascript
+function openProductModal() {
+  productModal.classList.add("is-open");
+}
+```
+
+**Cara kerja**
+1. `productModal` adalah elemen `<div class="modal-overlay" id="product-modal">` yang sudah diambil di bagian 3 (DOM SELECTORS).
+2. `classList.add("is-open")` menambahkan class `is-open` ke elemen itu.
+3. CSS bagian 13 sudah mengatur: `.modal-overlay` tersembunyi (`opacity: 0`, `visibility: hidden`), sedangkan `.modal-overlay.is-open` terlihat. Jadi JavaScript **tidak mengubah style** sama sekali — cukup menambah class, dan CSS yang mengurus tampilannya.
+
+> Ini pola yang dipakai terus di project ini: **JS mengatur kapan, CSS mengatur bagaimana.**
+
+---
+
+### TODO 2.2 — `closeProductModal()`
+
+**Lokasi:** `js/script.js`, bagian 6 (Level 2)
+
+**Tujuan:** menyembunyikan modal dan mengosongkan form.
+
+**Kode**
+```javascript
+function closeProductModal() {
+  productModal.classList.remove("is-open");
+  productForm.reset();
+  formError.hidden = true;
+}
+```
+
+**Cara kerja langkah demi langkah**
+1. `classList.remove("is-open")` — kebalikan dari 2.1, class dihapus sehingga modal kembali tersembunyi.
+2. `productForm.reset()` — mengosongkan **semua** input di dalam form sekaligus (name, category, price, stock). Tanpa ini, data lama masih tertinggal saat modal dibuka lagi.
+3. `formError.hidden = true` — menyembunyikan pesan error merah dari percobaan submit sebelumnya, supaya modal berikutnya terbuka dalam keadaan bersih.
+
+**Kenapa ketiganya digabung dalam satu function?**
+Karena "menutup modal" selalu berarti tiga hal itu. Function ini nanti dipanggil dari **tiga tempat**: tombol ×, tombol Cancel, dan setelah form berhasil disimpan (TODO 2.7). Kalau logikanya ditulis ulang di tiap tempat, cepat atau lambat salah satunya ketinggalan.
+
+> **Catatan:** function ini belum mengembalikan mode form ke "Add". `editingProductId`, judul modal, dan teks tombol submit akan di-reset di **TODO 4.4** saat Level 4.
+
+---
+
+### TODO 2.3 — Listener tombol buka & tutup modal
+
+**Lokasi:** `js/script.js`, bagian 12 (EVENT LISTENERS)
+
+**Kode**
+```javascript
+addProductButton.addEventListener("click", openProductModal);
+closeModalButton.addEventListener("click", closeProductModal);
+cancelModalButton.addEventListener("click", closeProductModal);
+```
+
+**Cara kerja**
+- Ketiga baris ini dijalankan **sekali**, saat halaman dibuka. Tugasnya hanya **memasang kabel**: "kalau tombol ini diklik, jalankan function itu".
+- `addProductButton` (tombol Add Product) → `openProductModal`.
+- `closeModalButton` (tombol ×) dan `cancelModalButton` (tombol Cancel) → `closeProductModal`. Dua tombol berbeda, satu function yang sama.
+
+**Alur saat pengguna klik Add Product**
+```
+klik #add-product-btn
+   │
+   ▼
+browser memanggil openProductModal()
+   │
+   ▼
+productModal.classList.add("is-open")
+   │
+   ▼
+CSS menampilkan modal
+```
+
+#### 📌 Learning Note: kenapa tanpa `()` — dan apa yang terjadi kalau pakai `()`
+
+Ini kesalahan yang sempat terjadi di TODO 2.3, dan gejalanya menarik karena **tidak ada error sama sekali**.
+
+```javascript
+// ✅ BENAR: mengirim function-nya, browser memanggilnya NANTI saat klik
+addProductButton.addEventListener("click", openProductModal);
+
+// ❌ SALAH: function dijalankan SEKARANG, saat halaman dibuka
+addProductButton.addEventListener("click", openProductModal());
+```
+
+**Kenapa beda?** Tanda `()` berarti **"jalankan function ini sekarang"**. Tanpa `()`, yang ditulis hanyalah **nama function**-nya — seperti menyebut alamat rumah, bukan langsung masuk ke rumah.
+
+**Apa yang sebenarnya terjadi pada versi salah:**
+
+| Waktu | Yang terjadi |
+|---|---|
+| Halaman dibuka | `openProductModal()` langsung dijalankan → modal **terbuka sendiri** |
+| Halaman dibuka | `closeProductModal()` langsung dijalankan (dua kali) → modal langsung tertutup lagi |
+| Halaman dibuka | `addEventListener("click", undefined)` dipasang — karena function tadi tidak me-return apa pun |
+| Tombol diklik | Tidak terjadi apa-apa, karena listener-nya `undefined` |
+
+Hasilnya: modal sempat berkedip terbuka lalu tertutup saat halaman dimuat, dan **klik tombol sama sekali tidak bereaksi** — tanpa satu pun pesan error di Console. Ini contoh **silent bug** kedua di project ini (yang pertama: `getStockStatus(product)` di TODO 1.2).
+
+**Cara mengingatnya:** `addEventListener` butuh **function**, bukan **hasil function**. Analoginya seperti menyerahkan **nomor telepon** ke teman ("telepon nanti kalau perlu"), bukan **memanggil orangnya sekarang lalu menyerahkan hasil obrolannya**.
+
+> Pola ini akan muncul lagi di TODO 2.8 (`"submit"`), 3.6 (tombol dialog), dan 5.3 (search & filter). Kalau perlu mengirim argument, bungkus dengan function tanpa nama:
+> ```javascript
+> button.addEventListener("click", function () {
+>   deleteProduct(5);
+> });
+> ```
+
+---
+
+### TODO 2.4 — `getFormData()`
+
+**Lokasi:** `js/script.js`, bagian 6 (Level 2)
+
+**Tujuan:** mengambil nilai dari keempat input form, lalu mengembalikannya sebagai **satu object**.
+
+**Kode**
+```javascript
+function getFormData() {
+  return {
+    name: nameInput.value.trim(),
+    category: categoryInput.value,
+    price: Number(priceInput.value),
+    stock: Number(stockInput.value),
+  };
+}
+```
+
+**Cara kerja langkah demi langkah**
+1. Function ini tidak menerima parameter. Ia membaca langsung elemen input yang sudah diambil di bagian 3 (`nameInput`, `categoryInput`, `priceInput`, `stockInput`).
+2. **`nameInput.value.trim()`** — `.value` mengambil isi input (selalu string), lalu `.trim()` membuang spasi di awal dan akhir. Jadi `"  Wireless Mouse  "` menjadi `"Wireless Mouse"`.
+3. **`categoryInput.value`** — nilainya berasal dari `<select>`, sehingga tidak mungkin berisi spasi iseng. `trim()` tidak diperlukan.
+4. **`Number(priceInput.value)`** dan **`Number(stockInput.value)`** — mengubah string menjadi number, supaya nanti bisa dibandingkan, dijumlahkan, dan dikali di Level 6.
+5. **`return { ... }`** — keempat nilai dikembalikan sebagai satu object. Pemanggil function cukup menyimpan hasilnya di satu variabel, lalu mengakses `data.name`, `data.price`, dan seterusnya.
+
+**Kenapa memakai `return`, bukan langsung menyimpan ke array?**
+Karena `getFormData()` hanya bertugas **membaca form**. Urusan memasukkan ke array adalah tugas `addProduct()`. Dengan memisahkan tugas, function ini juga bisa dipakai lagi nanti untuk mode Edit (TODO 4.3), tanpa mengubah isinya.
+
+**Hasil tes (dengan DOM tiruan)**
+
+| Input yang diketik | Hasil object | Tipe |
+|---|---|---|
+| name `"  Wireless Mouse  "` | `name: "Wireless Mouse"` | string |
+| category `"Electronics"` | `category: "Electronics"` | string |
+| price `"150000"` | `price: 150000` | number ✅ |
+| stock `"34"` | `stock: 34` | number ✅ |
+
+> **Catatan penting:** kalau form kosong, hasilnya `price: 0` dan `stock: 0`, **bukan** `""`. Ini karena `Number("")` menghasilkan `0`. Konsekuensinya dibahas di [D.21](#21-form-input-dan-value) dan dipakai di TODO 2.5.
+
+---
+
+### TODO 2.5 — `validateProduct(productData)`
+
+**Lokasi:** `js/script.js`, bagian 6 (Level 2)
+
+**Tujuan:** memeriksa data form. Jika ada yang salah, **return pesan error**; jika semua benar, **return `""`**.
+
+**Kode**
+```javascript
+function validateProduct(productData) {
+  if (productData.name === "") {
+    return "Product name is required.";
+  } else if (productData.category === "") {
+    return "Please select a category.";
+  } else if (priceInput.value === "") {
+    return "Price must be 0 or more.";
+  } else if (productData.price < 0) {
+    return "Price must be 0 or more.";
+  } else if (stockInput.value === "") {
+    return "Stock must be 0 or more.";
+  } else if (productData.stock < 0) {
+    return "Stock must be 0 or more.";
+  }
+
+  return "";
+}
+```
+
+**Cara kerja langkah demi langkah**
+1. **`productData.name === ""`** — nama sudah di-`trim()` di `getFormData()`, jadi input berisi spasi saja pun berubah menjadi `""`. Cukup dibandingkan dengan string kosong.
+2. **`productData.category === ""`** — nilai `<select>` yang belum dipilih adalah `""`.
+3. **`priceInput.value === ""`** — memeriksa **string mentah** untuk tahu kolom kosong atau tidak. Ini wajib memakai `.value`, karena `productData.price` sudah menjadi number (`0`), sehingga `0 === ""` selalu `false` (lihat [D.21](#21-form-input-dan-value)).
+4. **`productData.price < 0`** — memeriksa **angka** hasil konversi. Harga `-5000` ditolak.
+5. **`stockInput.value === ""`** lalu **`productData.stock < 0`** — pola yang sama untuk stock.
+6. **`return ""`** di baris terakhir — hanya tercapai jika **semua** pengecekan di atas gagal (artinya data valid).
+
+**Pola "return lebih awal"**
+Setiap `if` langsung `return`, sehingga function berhenti di kesalahan **pertama** yang ditemukan. Pengguna melihat satu pesan error pada satu waktu, bukan daftar panjang. Baris `return ""` hanya jalan kalau tidak ada satu pun kesalahan.
+
+**Hasil tes (9 skenario)**
+
+| Skenario | Hasil |
+|---|---|
+| Form valid lengkap | `""` ✅ |
+| Name kosong | `"Product name is required."` ✅ |
+| Category kosong | `"Please select a category."` ✅ |
+| Price kolom kosong | `"Price must be 0 or more."` ✅ |
+| Price **sengaja** `0` | `""` (lolos) ✅ |
+| Price negatif `-5000` | `"Price must be 0 or more."` ✅ |
+| Stock kolom kosong | `"Stock must be 0 or more."` ✅ |
+| Stock **sengaja** `0` | `""` (lolos) ✅ |
+| Stock negatif `-3` | `"Stock must be 0 or more."` ✅ |
+
+#### 📌 Learning Note: kenapa cek kosong pakai `.value`, cek angka pakai `productData`
+
+**Pertanyaan:** kenapa `productData.name === ""` aman, tetapi `productData.price === ""` tidak?
+
+**Jawaban yang benar (inti):**
+- `productData.name` **tetap string**, karena tidak melewati `Number()`. Jadi string kosong tetap `""` dan bisa dibandingkan.
+- `productData.price` sudah menjadi **number** hasil `Number()`. Kolom kosong berubah menjadi `0`, dan `0 === ""` bernilai `false` karena tipenya berbeda. Akibatnya pengecekan tidak pernah jalan, dan input kosong lolos validasi.
+
+**Kalimat kuncinya:**
+> Cek **kosong** pakai string mentah (`.value`). Cek **angka** pakai number hasil konversi (`productData`).
+
+**Bug yang sempat terjadi**
+Di percobaan pertama, pengecekan ditulis `productData.price === ""`. Hasil tes menunjukkan kolom price dan stock yang kosong **lolos validasi** tanpa pesan error — silent bug lagi, karena tidak ada error di Console.
+
+**Kesalahan lain yang sempat muncul**
+Pesan error untuk stock negatif tertulis `"Price must be 0 or more."` (hasil copy-paste dari price). Fungsinya tetap berjalan, tetapi pesannya menyesatkan. Pelajaran: setelah copy-paste blok pengecekan, **selalu baca ulang teks pesannya**.
+
+**Kenapa dua pengecekan untuk price, bukan satu?**
+- Kalau hanya `priceInput.value === ""`: harga negatif lolos, karena kolomnya ada isinya.
+- Kalau hanya `productData.price < 0`: kolom kosong lolos, karena `Number("")` = `0` dan `0 < 0` bernilai `false`.
+
+Dua-duanya perlu, karena menjawab dua pertanyaan berbeda.
 
 ---
 
