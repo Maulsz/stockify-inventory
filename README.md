@@ -42,7 +42,7 @@
 |---|---|---|
 | 1 | Dashboard overview | ✅ UI selesai |
 | 2 | Product list | ✅ Selesai (Level 1) |
-| 3 | Add new product | 🟡 Modal, validasi, dan `addProduct` selesai (2.1–2.6) |
+| 3 | Add new product | ✅ Selesai (Level 2) |
 | 4 | Delete product | ⏳ Level 3 |
 | 5 | Edit product | ⏳ Level 4 |
 | 6 | Search products | ⏳ Level 5 |
@@ -52,7 +52,7 @@
 | 10 | Low stock indicator | 🟡 Badge selesai (Level 1), card di Level 6 |
 | 11 | Data tersimpan setelah refresh | ⏳ Level 7 |
 
-> Status saat ini: **HTML dan CSS sudah selesai. Level 1 (Display Products) selesai**, jadi tabel menampilkan produk lengkap dengan badge status. Di Level 2, modal sudah bisa dibuka/ditutup, form sudah divalidasi, dan `addProduct()` sudah bisa menambah data (TODO 2.1–2.6) — tetapi **tombol Save belum tersambung** ke proses itu (TODO 2.7–2.8). Statistik masih "—", dan tombol Edit/Delete belum berfungsi.
+> Status saat ini: **Level 1 (Display Products) dan Level 2 (Add Products) selesai.** Tabel menampilkan produk lengkap dengan badge status, dan produk baru bisa ditambahkan lewat modal (termasuk validasi form). Statistik masih "—", dan tombol Edit/Delete belum berfungsi.
 
 ---
 
@@ -1311,6 +1311,39 @@ button.addEventListener("click", function () {
 - **TODO 3.6**: tombol di dialog konfirmasi.
 - **TODO 5.3**: search dan filter.
 
+#### Kenapa `"submit"` di form, bukan `"click"` di tombol
+
+Form punya **dua cara** untuk dikirim:
+
+1. Klik tombol yang punya `type="submit"`.
+2. Tekan **Enter** di dalam kolom input.
+
+Keduanya memicu event yang **sama**, yaitu `submit` pada elemen `<form>`.
+
+| Listener dipasang di | Klik tombol Save | Tekan Enter |
+|---|---|---|
+| Tombol, event `"click"` | ✅ tertangkap | ❌ halaman reload, data hilang |
+| Form, event `"submit"` | ✅ tertangkap | ✅ tertangkap |
+
+**Analogi:** form itu seperti satu pintu keluar. Tombol Save dan tombol Enter adalah dua jalur menuju pintu yang sama. Alarm yang dipasang di **gagang pintu** hanya menyala kalau gagangnya disentuh. Alarm yang dipasang **di pintunya** menyala untuk semua orang yang lewat.
+
+**Contoh kecil:**
+```html
+<form id="login-form">
+  <input id="username">
+  <button type="submit">Login</button>
+</form>
+```
+```javascript
+// ✅ klik tombol DAN Enter sama-sama tertangkap
+loginForm.addEventListener("submit", function (event) {
+  event.preventDefault();
+  console.log("submitted");
+});
+```
+
+Kalau memakai `"click"` pada tombol, tombol Enter harus ditangani terpisah dengan `keydown` — dua pekerjaan untuk satu tujuan. Selain itu, `event.preventDefault()` paling masuk akal dipanggil pada event `submit`, karena di situlah browser hendak me-reload halaman.
+
 **Kesalahan umum**
 - Menulis `()` setelah nama function.
 - Salah ketik nama event: `"onclick"` atau `"Click"`. Yang benar `"click"` (huruf kecil, tanpa "on").
@@ -2438,7 +2471,7 @@ Total Products = **8**, Total Stock = **203**, Low Stock = **4**. Angka-angka in
 ### Checklist Progres
 
 - [x] Level 1 — Display Products
-- [ ] Level 2 — Add Products
+- [x] Level 2 — Add Products
 - [ ] Level 3 — Delete Products
 - [ ] Level 4 — Edit Products
 - [ ] Level 5 — Search and Filter
@@ -2482,7 +2515,8 @@ Bagian ini berisi **kode asli Stockify yang sudah selesai dikerjakan**, beserta 
 | 2.4 | `getFormData()` | ✅ Selesai |
 | 2.5 | `validateProduct(data)` | ✅ Selesai |
 | 2.6 | `addProduct(data)` | ✅ Selesai |
-| 2.7 – 2.8 | Menyambungkan form (submit) | ⏳ Berikutnya |
+| 2.7 | `handleFormSubmit(event)` | ✅ Selesai |
+| 2.8 | Listener `"submit"` pada form | ✅ Selesai |
 
 ---
 
@@ -2990,6 +3024,147 @@ Kalau `renderProducts` dilewat, produk tersimpan di array tetapi tidak muncul di
 
 **Kenapa desainnya begitu?**
 Karena tabel adalah **cerminan data**. Cara paling aman menjaga tampilan tetap benar adalah menggambar ulang seluruhnya dari sumber kebenaran (`products`), bukan menambal satu baris. Pola yang sama dipakai di `deleteProduct()` dan `updateProduct()`.
+
+---
+
+### TODO 2.7 — `handleFormSubmit(event)`
+
+**Lokasi:** `js/script.js`, bagian 6 (Level 2)
+
+**Tujuan:** menyambungkan seluruh proses Add Product saat form dikirim: baca data → validasi → simpan → tutup modal.
+
+**Kode**
+```javascript
+function handleFormSubmit(event) {
+  event.preventDefault();
+  const newData = getFormData();
+  const validasiData = validateProduct(newData);
+
+  if (validasiData) {
+    formError.textContent = validasiData;
+    formError.hidden = false;
+    return;
+  } else {
+    addProduct(newData);
+    closeProductModal();
+  }
+}
+```
+
+**Cara kerja langkah demi langkah**
+1. **`event.preventDefault()`** — membatalkan perilaku bawaan form, yaitu me-reload halaman. Tanpa ini, halaman dimuat ulang dan semua data di array kembali ke dummy data.
+2. **`const newData = getFormData()`** — membaca isi form menjadi satu object (TODO 2.4).
+3. **`const validasiData = validateProduct(newData)`** — memeriksa data tersebut (TODO 2.5). Hasilnya `""` jika valid, atau pesan error jika tidak.
+4. **`if (validasiData)`** — karena string kosong dianggap `false`, blok ini **hanya berjalan kalau ada pesan error**. Di dalamnya:
+   - `formError.textContent = validasiData` — menuliskan pesan ke elemen error.
+   - `formError.hidden = false` — menampilkan elemen error.
+   - `return` — menghentikan function, sehingga produk **tidak** ditambahkan.
+5. **`else`** — hanya berjalan kalau tidak ada error: `addProduct(newData)` menyimpan data, lalu `closeProductModal()` menutup modal dan membersihkan form.
+
+**Alur lengkap**
+```
+klik "Save Product" / tekan Enter
+   │
+   ▼
+event "submit" → handleFormSubmit(event)
+   │
+   ├─ preventDefault()          halaman tidak reload
+   ├─ getFormData()             input → object
+   ├─ validateProduct(object)   "" atau pesan error
+   │
+   ├─ ada error? ── ya ──▶ tulis pesan, tampilkan, RETURN
+   │
+   └─ tidak ──▶ addProduct() → closeProductModal()
+```
+
+**Hasil tes**
+
+| Skenario | Pesan error | `hidden` | Jumlah produk |
+|---|---|---|---|
+| Form kosong | `"Product name is required."` ✅ | `false` (tampil) | tetap 8 ✅ |
+| Form valid | `""` | `true` (sembunyi) | 9 ✅ |
+
+#### 📌 Learning Note: kenapa `if (validasiData)` bisa dipakai untuk string
+
+**Pertanyaan:** kenapa `if (validasiData)` bekerja, padahal `validateProduct()` mengembalikan **string**, bukan `true`/`false`?
+
+**Jawaban yang benar:** karena `if` otomatis mengubah nilai di dalam kurung menjadi boolean. String kosong `""` dianggap **false**, sedangkan string yang ada isinya dianggap **true**.
+
+**Bug yang sempat terjadi**
+Awalnya ditulis:
+
+```javascript
+formError.textContent;   // ❌ hanya membaca, hasilnya dibuang
+```
+
+Akibatnya kotak error **muncul tetapi kosong** — `hidden` menjadi `false`, tetapi tidak ada tulisan di dalamnya. Diperbaiki dengan:
+
+```javascript
+formError.textContent = validasiData;   // ✅ menulis pesan ke elemen
+```
+
+Pelajaran: `textContent` adalah **property**. Tanpa `=`, ia hanya membaca nilai, tidak mengubah apa pun.
+
+**Kasus pinggir yang perlu diingat**
+Kalau `validateProduct()` mengembalikan string `"0"` sebagai pesan error, `if (validasiData)` **tetap masuk** ke blok error, karena `"0"` adalah string yang ada isinya (truthy). Yang falsy adalah **angka** `0`, bukan string `"0"`. Lihat [D.5](#5-conditional-statements).
+
+**Catatan gaya (opsional)**
+Karena blok `if` sudah diakhiri `return`, `else` sebenarnya tidak diperlukan:
+
+```javascript
+if (validasiData) {
+  formError.textContent = validasiData;
+  formError.hidden = false;
+  return;
+}
+
+addProduct(newData);
+closeProductModal();
+```
+
+Keduanya benar. Menghapus `else` membuat kode sedikit lebih rata, tetapi memakai `else` juga lebih eksplisit. Pilih yang paling mudah kamu baca.
+
+---
+
+### TODO 2.8 — Listener `"submit"` pada form
+
+**Lokasi:** `js/script.js`, bagian 12 (EVENT LISTENERS)
+
+**Kode**
+```javascript
+productForm.addEventListener("submit", handleFormSubmit);
+```
+
+**Cara kerja**
+- Baris ini dijalankan **sekali** saat halaman dibuka. Ia memasang "kabel" antara form dan `handleFormSubmit()`.
+- Saat pengguna mengirim form (klik Save **atau** tekan Enter), browser memanggil `handleFormSubmit(event)` dan mengirim object event sebagai argument.
+- Function itu lalu menjalankan seluruh alur: `preventDefault()` → `getFormData()` → `validateProduct()` → `addProduct()` → `closeProductModal()`.
+
+**Hasil tes**
+
+| Yang dicek | Hasil |
+|---|---|
+| Listener `"submit"` terpasang di form | ✅ |
+| Listener menunjuk ke `handleFormSubmit` | ✅ |
+| Form kosong | error tampil, produk tetap 8 ✅ |
+| Form valid | produk menjadi 9, error disembunyikan ✅ |
+
+#### 📌 Learning Note: kenapa `"submit"` di form, bukan `"click"` di tombol
+
+**Pertanyaan:** kenapa listener dipasang di `productForm` dengan event `"submit"`, bukan di tombol Save dengan event `"click"`?
+
+**Jawaban yang benar:** karena form bisa dikirim dengan **dua cara** — klik tombol `type="submit"` dan tekan Enter — dan keduanya memicu event `submit` yang sama pada form.
+
+| Listener dipasang di | Klik tombol Save | Tekan Enter |
+|---|---|---|
+| Tombol, event `"click"` | ✅ | ❌ halaman reload |
+| Form, event `"submit"` | ✅ | ✅ |
+
+Kalau memakai `"click"`, tombol Enter tidak tertangkap sehingga form melakukan perilaku bawaannya: **me-reload halaman**, dan semua data di array kembali ke dummy data. Selain itu, `event.preventDefault()` memang dirancang untuk dipanggil pada event `submit`.
+
+**Bukti di HTML:** tombol Save punya `type="submit"` (`index.html` baris 276), bukan `type="button"`. Artinya tombol itu memang ditugaskan untuk mengirim form, bukan menjalankan aksi lain.
+
+**Satu listener untuk semua jalur** — ini juga alasan kenapa `handleFormSubmit` dipisahkan dari listener (konsep APA vs KAPAN di [D.19](#19-addeventlistener)).
 
 ---
 

@@ -15,7 +15,7 @@
 
    PROGRES:
    [x] Level 1 — Display Products
-   [ ] Level 2 — Add Products
+   [x] Level 2 — Add Products
    [ ] Level 3 — Delete Products
    [ ] Level 4 — Edit Products
    [ ] Level 5 — Search and Filter
@@ -830,6 +830,7 @@ cancelModalButton.addEventListener("click", closeProductModal);
 // CLUE:
 // - productForm saat "submit" -> jalankan handleFormSubmit
 // - Gunakan event "submit" pada FORM, bukan "click" pada tombol.
+productForm.addEventListener("submit", handleFormSubmit);
 
 // TODO 3.6 — Tombol pada confirmation dialog
 // CLUE:

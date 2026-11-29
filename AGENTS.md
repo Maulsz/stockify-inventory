@@ -223,9 +223,9 @@ User sudah nyaman dengan pola respons di bawah. **Pertahankan pola yang sama wal
 
 | | |
 |---|---|
-| Level aktif | **Level 2 — Add Products** (dimulai 2026-11-28) |
-| Selesai | **Level 1 selesai** (2026-11-28): TODO 1.1, 1.2, 1.3 benar, terverifikasi di browser, dan didokumentasikan di README H (termasuk Learning Note "silent bug" saat mengirim object ke `getStockStatus`). **TODO 2.1–2.6 selesai** (2026-11-29): modal buka/tutup, `getFormData()`, `validateProduct()` (diuji 9/9), dan `addProduct()` (diuji: 8 → 9 produk, tabel & toast benar). Dokumentasi di README H + materi D.13 (Date.now) dan D.21 (perjalanan data form) diperluas. |
-| Sedang dikerjakan | **TODO 2.7 — `handleFormSubmit(event)`** (belum dimulai). Materi: `event.preventDefault()`, memanggil function, `return` untuk berhenti, `formError`. |
-| Berikutnya | 2.7 `handleFormSubmit()` → 2.8 listener `"submit"` → Level 2 selesai |
-| Catatan pemahaman | User sudah bisa menjelaskan: listener tanpa `()`; cek kosong pakai `.value` vs cek angka pakai `productData`; tabel tidak berubah sampai `renderProducts()` dipanggil; dan kenapa `renderProducts()` dikirim seluruh array, bukan satu object. Sudah paham bahaya `length + 1` untuk ID. `data-id`/`dataset` belum dikonfirmasi paham — pastikan sebelum Level 3. |
+| Level aktif | **Level 2 selesai** (2026-11-29). Berikutnya **Level 3 — Delete Products** |
+| Selesai | **Level 1 selesai** (2026-11-28): TODO 1.1–1.3. **Level 2 selesai** (2026-11-29): TODO 2.1–2.8 — modal, `getFormData()`, `validateProduct()` (9/9), `addProduct()`, `handleFormSubmit()`, dan listener `"submit"`. Semua didokumentasikan di README H; materi D.5, D.13, D.19, D.21 diperluas. Checklist F, tabel A, dan komentar PROGRES di `script.js` sudah diperbarui. |
+| Sedang dikerjakan | **Level 3 — Delete Products** (belum dimulai). Mulai dari TODO 3.1–3.2. |
+| Berikutnya | 3.1 `setupActionButtons()` di akhir `renderProducts` (sudah terpasang lebih awal) → 3.2 isi `setupActionButtons()` → 3.3–3.6 |
+| Catatan pemahaman | User sudah bisa menjelaskan: listener tanpa `()`; `.value` vs `productData`; data berubah ≠ tampilan berubah; `renderProducts()` menerima seluruh array; truthy/falsy (`""` vs `"0"`); kenapa ID pakai `Date.now()`; dan kenapa `"submit"` di form, bukan `"click"` di tombol. **`data-id`/`dataset` belum dikonfirmasi paham — wajib dijelaskan sebelum TODO 3.2.** |
 | Pertanyaan terbuka untuk user | — (pertanyaan `productList` vs `products` belum pernah dijawab user, tapi sudah dijelaskan di README H. Bisa ditanyakan ulang secara singkat) |
