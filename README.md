@@ -1130,6 +1130,49 @@ button.addEventListener("click", sayHello());  // ❌ SALAH: function dijalankan
 ```
 Dengan `()`, function langsung dijalankan saat halaman dibuka, dan yang dikirim ke listener adalah **hasil return**-nya (`undefined`). Tanpa `()`, kita mengirim function itu sendiri, supaya browser yang memanggilnya **nanti** saat klik terjadi.
 
+**Pisahkan "APA yang dilakukan" dan "KAPAN dilakukan"**
+
+Ini bagian yang sering membingungkan. Ada **dua hal berbeda** yang harus ditulis di **tempat berbeda**:
+
+| | Isinya | Ditulis di |
+|---|---|---|
+| **Function aksi** | **APA** yang terjadi (misalnya lampu menyala) | Di dalam function, misalnya `turnOnLamp()` |
+| **Event listener** | **KAPAN** aksi itu terjadi (misalnya saat saklar ditekan) | Di luar function, di bagian listener, dan dijalankan **sekali** saat halaman dibuka |
+
+Analoginya: function aksi adalah **lampu**, dan event listener adalah **kabel yang menghubungkan saklar ke lampu**. Kabelnya harus dipasang **dari awal**, bukan di dalam lampu.
+
+```javascript
+const lamp = document.querySelector("#lamp");
+const switchButton = document.querySelector("#switch");
+
+// APA: function aksi. Isinya hanya aksi, tanpa addEventListener.
+function turnOnLamp() {
+  lamp.classList.add("is-on");
+}
+
+// KAPAN: listener dipasang sekali, di luar function.
+switchButton.addEventListener("click", turnOnLamp);
+```
+
+**❌ Kesalahan yang sering terjadi: memasang listener DI DALAM function aksi**
+
+```javascript
+function turnOnLamp() {
+  switchButton.addEventListener("click", function () {
+    lamp.classList.add("is-on");
+  });
+}
+```
+
+Kode ini tidak menghasilkan error, tetapi **tidak ada yang terjadi** saat saklar diklik. Kenapa?
+1. Kode di dalam function baru jalan kalau function-nya **dipanggil**.
+2. Listener yang memanggil `turnOnLamp` justru ada **di dalam** `turnOnLamp` sendiri.
+3. Akibatnya function tidak pernah dipanggil, dan listener-nya tidak pernah terpasang. Ini seperti kabel saklar yang disimpan di dalam lampu yang belum pernah menyala.
+
+Ini juga **silent bug**: tidak ada error di Console, tetapi fiturnya tidak berfungsi.
+
+**Kenapa harus dipisah?** Karena function aksi akan dipanggil dari **banyak tempat**. Di Stockify, `closeProductModal()` dipanggil oleh tombol ×, tombol Cancel, dan nanti juga setelah form berhasil disimpan (TODO 2.7). Kalau aksinya terpisah dari listener, satu function bisa dipakai di semua tempat itu.
+
 **Kalau perlu mengirim argument?**
 Bungkus dengan anonymous function:
 ```javascript

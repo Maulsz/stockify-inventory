@@ -350,6 +350,8 @@ function renderProducts(productList) {
 // - Bonus: arahkan kursor langsung ke input nama dengan nameInput.focus()
 function openProductModal() {
   // Tulis kode kamu di sini
+
+  productModal.classList.add("is-open");
 }
 
 // ----------------------------------------------------------
@@ -369,6 +371,10 @@ function openProductModal() {
 //   - teks tombol submit kembali "Save Product"
 function closeProductModal() {
   // Tulis kode kamu di sini
+
+  productModal.classList.remove("is-open");
+  productForm.reset();
+  formError.hidden = true;
 }
 
 // TODO 2.3 ada di bagian EVENT LISTENERS (bawah file).
@@ -760,9 +766,9 @@ function loadProducts() {
 }
 
 /* ==========================================================
-   12. EVENT LISTENERS
-   Menghubungkan aksi pengguna (klik, ketik, submit)
-   dengan function yang sudah kamu buat.
+12. EVENT LISTENERS
+Menghubungkan aksi pengguna (klik, ketik, submit)
+dengan function yang sudah kamu buat.
    ========================================================== */
 
 // TODO 2.3 — Tombol buka & tutup modal
@@ -773,6 +779,9 @@ function loadProducts() {
 // - Tulis nama function TANPA tanda kurung ():
 //   elemen.addEventListener("click", namaFunction)
 //   Kenapa tanpa ()? Baca README bagian addEventListener.
+addProductButton.addEventListener("click", openProductModal);
+closeModalButton.addEventListener("click", closeProductModal);
+cancelModalButton.addEventListener("click", closeProductModal);
 
 // TODO 2.8 — Submit form
 // CLUE:
@@ -810,9 +819,7 @@ function loadProducts() {
 // TODO 1.3 (Level 1): panggil renderProducts() dengan array products.
 //                     Tanpa pemanggilan ini, function di atas
 //                     tidak akan pernah dijalankan!
-
 renderProducts(products);
-
 // TODO 5.4 (Level 5): ganti pemanggilan TODO 1.3 menjadi applyFilters()
 //                     supaya teks jumlah produk ikut terisi.
 

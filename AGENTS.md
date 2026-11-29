@@ -210,6 +210,7 @@ User sudah nyaman dengan pola respons di bawah. **Pertahankan pola yang sama wal
 - **`ReferenceError: document is not defined`**: muncul jika `script.js` dijalankan dengan Node.js (tombol Run Code atau `node script.js`). Bukan bug di kode. Project ini harus dijalankan di browser lewat Live Server. Sudah dijelaskan di README bagian B.
 - User pernah ragu kenapa `getStockStatus()` me-return object. Sudah dijelaskan di README bagian H (Learning Note). Konsep "return object untuk beberapa nilai" akan muncul lagi di TODO 2.4.
 - User pernah mengirim seluruh object ke `getStockStatus(product)` sehingga terjadi silent bug (semua badge "In Stock", tanpa error). Sudah dijelaskan di README H. Ingatkan user soal **tipe data parameter** saat konsep serupa muncul lagi (misalnya `Number()` untuk `.value` dan `dataset`).
+- User sempat mengira listener ditulis di dalam function aksi (TODO 2.1). Konsep APA vs KAPAN sudah dijelaskan di README D.19. Perhatikan lagi di TODO 2.7/2.8 dan 3.2.
 - User sering melompati langkah kecil yang disarankan (misalnya langsung membuat template tanpa tes `console.log` dulu). Itu tidak masalah. Review saja hasilnya, tapi tetap ajarkan kebiasaan mengetes sedikit demi sedikit.
 
 ---
@@ -218,13 +219,13 @@ User sudah nyaman dengan pola respons di bawah. **Pertahankan pola yang sama wal
 
 > **Wajib diperbarui setiap kali ada progres.**
 
-**Terakhir diperbarui:** 2026-11-28
+**Terakhir diperbarui:** 2026-11-29
 
 | | |
 |---|---|
-| Level aktif | **Level 2 — Add Products** (belum dimulai) |
+| Level aktif | **Level 2 — Add Products** (dimulai 2026-11-28) |
 | Selesai | **Level 1 selesai** (2026-11-28): TODO 1.1, 1.2, 1.3 benar, terverifikasi di browser, dan didokumentasikan di README H (termasuk Learning Note "silent bug" saat mengirim object ke `getStockStatus`) |
-| Sedang dikerjakan | — |
+| Sedang dikerjakan | TODO 2.1–2.3, review ketiga (2026-11-29). 2.1 & 2.2 sudah benar (aksi saja; 2.2 juga reset form + `formError.hidden = true`). 2.3: ketiga listener ditulis **dengan `()`** (`openProductModal()`), sehingga terbukti di tes headless: function langsung jalan saat halaman dibuka (open, close, close), dan klik tombol tidak melakukan apa-apa. Menunggu user menghapus `()` dan menjelaskan kenapa (pertanyaan yang sudah 3x diajukan). Setelah benar: dokumentasikan 2.1–2.3 di README H + Learning Note "tanpa ()" |
 | Berikutnya | Level 2 dimulai dari TODO 2.1–2.3 saja (buka/tutup modal: classList + addEventListener). Jelaskan konsepnya dulu sebelum memberi tugas |
 | Catatan pemahaman | User belum paham `data-id`/`dataset` dan struktur template baris. README D.30 sudah diperluas (2026-11-28). Pastikan user paham sebelum Level 3 |
 | Pertanyaan terbuka untuk user | — (pertanyaan `productList` vs `products` belum pernah dijawab user, tapi sudah dijelaskan di README H. Bisa ditanyakan ulang secara singkat) |
