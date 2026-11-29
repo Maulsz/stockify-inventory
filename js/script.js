@@ -462,6 +462,16 @@ function validateProduct(productData) {
 // - Beri tahu pengguna: showToast("Product added successfully")
 function addProduct(productData) {
   // Tulis kode kamu di sini
+  const newObject = {
+    id: Date.now(),
+    name: productData.name,
+    category: productData.category,
+    price: productData.price,
+    stock: productData.stock,
+  };
+  products.push(newObject);
+  renderProducts(products);
+  showToast("Product added successfully");
 }
 
 // ----------------------------------------------------------
@@ -489,6 +499,18 @@ function addProduct(productData) {
 //   panggil updateProduct(...), BUKAN addProduct(...).
 function handleFormSubmit(event) {
   // Tulis kode kamu di sini
+  event.preventDefault();
+  const newData = getFormData();
+  const validasiData = validateProduct(newData);
+
+  if (validasiData) {
+    formError.textContent = validasiData;
+    formError.hidden = false;
+    return;
+  } else {
+    addProduct(newData);
+    closeProductModal();
+  }
 }
 
 // TODO 2.8 ada di bagian EVENT LISTENERS (bawah file).

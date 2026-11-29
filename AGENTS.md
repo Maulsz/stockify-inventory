@@ -224,8 +224,8 @@ User sudah nyaman dengan pola respons di bawah. **Pertahankan pola yang sama wal
 | | |
 |---|---|
 | Level aktif | **Level 2 — Add Products** (dimulai 2026-11-28) |
-| Selesai | **Level 1 selesai** (2026-11-28): TODO 1.1, 1.2, 1.3 benar, terverifikasi di browser, dan didokumentasikan di README H (termasuk Learning Note "silent bug" saat mengirim object ke `getStockStatus`). **TODO 2.1–2.5 selesai** (2026-11-29): modal buka/tutup, `getFormData()`, dan `validateProduct()` benar; diuji 9 skenario validasi (9/9 lolos); didokumentasikan di README H + materi D.21 diperluas ("perjalanan data form", kosong vs 0, `.value` vs `productData`). |
-| Sedang dikerjakan | **TODO 2.6 — `addProduct(productData)`** (belum dimulai). Materi: object baru, `Date.now()`, `push()`, `renderProducts()`, `showToast()`. |
-| Berikutnya | 2.6 `addProduct()` → 2.7 `handleFormSubmit()` → 2.8 listener `submit` |
-| Catatan pemahaman | User sudah bisa menjelaskan: listener tanpa `()`; kenapa cek kosong pakai `.value` sedangkan cek angka pakai `productData`; dan bahwa tabel tidak berubah sampai `renderProducts()` dipanggil ulang. `data-id`/`dataset` belum dikonfirmasi paham — pastikan sebelum Level 3. |
+| Selesai | **Level 1 selesai** (2026-11-28): TODO 1.1, 1.2, 1.3 benar, terverifikasi di browser, dan didokumentasikan di README H (termasuk Learning Note "silent bug" saat mengirim object ke `getStockStatus`). **TODO 2.1–2.6 selesai** (2026-11-29): modal buka/tutup, `getFormData()`, `validateProduct()` (diuji 9/9), dan `addProduct()` (diuji: 8 → 9 produk, tabel & toast benar). Dokumentasi di README H + materi D.13 (Date.now) dan D.21 (perjalanan data form) diperluas. |
+| Sedang dikerjakan | **TODO 2.7 — `handleFormSubmit(event)`** (belum dimulai). Materi: `event.preventDefault()`, memanggil function, `return` untuk berhenti, `formError`. |
+| Berikutnya | 2.7 `handleFormSubmit()` → 2.8 listener `"submit"` → Level 2 selesai |
+| Catatan pemahaman | User sudah bisa menjelaskan: listener tanpa `()`; cek kosong pakai `.value` vs cek angka pakai `productData`; tabel tidak berubah sampai `renderProducts()` dipanggil; dan kenapa `renderProducts()` dikirim seluruh array, bukan satu object. Sudah paham bahaya `length + 1` untuk ID. `data-id`/`dataset` belum dikonfirmasi paham — pastikan sebelum Level 3. |
 | Pertanyaan terbuka untuk user | — (pertanyaan `productList` vs `products` belum pernah dijawab user, tapi sudah dijelaskan di README H. Bisa ditanyakan ulang secara singkat) |

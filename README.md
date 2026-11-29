@@ -42,7 +42,7 @@
 |---|---|---|
 | 1 | Dashboard overview | ✅ UI selesai |
 | 2 | Product list | ✅ Selesai (Level 1) |
-| 3 | Add new product | 🟡 Modal & validasi selesai (2.1–2.5) |
+| 3 | Add new product | 🟡 Modal, validasi, dan `addProduct` selesai (2.1–2.6) |
 | 4 | Delete product | ⏳ Level 3 |
 | 5 | Edit product | ⏳ Level 4 |
 | 6 | Search products | ⏳ Level 5 |
@@ -52,7 +52,7 @@
 | 10 | Low stock indicator | 🟡 Badge selesai (Level 1), card di Level 6 |
 | 11 | Data tersimpan setelah refresh | ⏳ Level 7 |
 
-> Status saat ini: **HTML dan CSS sudah selesai. Level 1 (Display Products) selesai**, jadi tabel menampilkan produk lengkap dengan badge status. Di Level 2, modal Add Product sudah bisa dibuka/ditutup dan formnya sudah divalidasi (TODO 2.1–2.5), tetapi data **belum tersimpan** ke array. Statistik masih "—", dan tombol Edit/Delete belum berfungsi.
+> Status saat ini: **HTML dan CSS sudah selesai. Level 1 (Display Products) selesai**, jadi tabel menampilkan produk lengkap dengan badge status. Di Level 2, modal sudah bisa dibuka/ditutup, form sudah divalidasi, dan `addProduct()` sudah bisa menambah data (TODO 2.1–2.6) — tetapi **tombol Save belum tersambung** ke proses itu (TODO 2.7–2.8). Statistik masih "—", dan tombol Edit/Delete belum berfungsi.
 
 ---
 
@@ -463,6 +463,57 @@ if (!username) {
   console.log("Username is required");
 }
 ```
+
+**Kenapa `if` bisa menerima string, bukan hanya `true/false`?**
+
+`if (...)` sebenarnya tidak mewajibkan boolean. JavaScript otomatis mengubah nilai di dalam tanda kurung menjadi `true` atau `false`. Proses ini disebut **konversi ke boolean**. Nilai yang berubah menjadi `false` disebut **falsy**, sisanya **truthy**.
+
+**Daftar lengkap falsy** (hafalkan yang ini):
+
+| Nilai | Keterangan |
+|---|---|
+| `false` | memang bernilai salah |
+| `0` dan `-0` | angka nol |
+| `""` | string kosong (tanpa isi sama sekali) |
+| `null` | tidak ada nilai |
+| `undefined` | variabel belum diisi |
+| `NaN` | *Not a Number* |
+
+**Semua nilai lain truthy**, termasuk beberapa yang sering mengejutkan:
+
+```javascript
+if ("")        console.log("A");  // tidak jalan (string kosong)
+if ("ada isi") console.log("B");  // jalan
+if ("0")       console.log("C");  // jalan! string "0" ada isinya
+if (" ")       console.log("D");  // jalan! berisi satu spasi
+if (0)         console.log("E");  // tidak jalan (angka nol)
+if ([])        console.log("F");  // jalan! array kosong tetap truthy
+if ({})        console.log("G");  // jalan! object kosong tetap truthy
+```
+
+> Perhatikan bedanya `"0"` (string, **truthy**) dan `0` (number, **falsy**). Ini alasan kenapa `if (!stock)` berbahaya untuk stok: stok `0` dianggap false, padahal 0 adalah stok yang sah.
+
+**Penerapan di Stockify: memakai string sebagai kondisi**
+
+`validateProduct()` hanya punya dua kemungkinan hasil:
+
+| Hasil | Artinya |
+|---|---|
+| `""` | data valid |
+| `"Product name is required."` (atau pesan lain) | ada kesalahan |
+
+Karena itu pengecekannya cukup:
+
+```javascript
+const pesanError = validateProduct(data);
+
+if (pesanError) {
+  // hanya berjalan kalau ADA pesan error,
+  // karena "" dianggap false dan pesan berisi dianggap true
+}
+```
+
+Bentuk `if (pesanError !== "")` juga benar dan hasilnya sama, hanya lebih panjang. Yang penting konsisten dan bisa dijelaskan alasannya.
 
 **Penerapan di Stockify**
 - `getStockStatus()` menentukan In Stock / Low Stock / Out of Stock.
@@ -917,6 +968,45 @@ addStudent("Sari");
 
 **Kenapa tidak memakai `products.length + 1`?**
 Karena `length` berubah saat produk dihapus. Kalau produk ke-3 dihapus, `length` menjadi 7, lalu produk baru mendapat `id: 8` — padahal `id: 8` mungkin sudah dipakai. Hasilnya **ID dobel**, dan fitur Delete/Edit bisa menghapus atau mengubah produk yang salah.
+
+**Contoh nyata: tabrakan ID setelah menghapus**
+
+Data awal 8 produk dengan `id` 1–8. Lalu:
+
+| Langkah | Isi array | `products.length` | ID produk baru |
+|---|---|---|---|
+| Awal | 8 produk (id 1–8) | 8 | — |
+| Hapus produk `id: 3` | 7 produk | 7 | — |
+| Tambah produk baru (`length + 1`) | 8 produk | 8 | **8** ← sudah dipakai! |
+
+Sekarang ada **dua produk ber-`id` 8**: "27-inch LED Monitor" dan produk baru.
+
+Akibatnya saat tombol Delete di produk baru diklik:
+
+```
+tombol membawa data-id="8"
+        ▼
+products.find(product => product.id === 8)
+        ▼
+find() berhenti di yang PERTAMA ditemukan
+        ▼
+yang terhapus: "27-inch LED Monitor" ❌
+```
+
+Sama untuk Edit: form bisa terisi data produk yang salah. Semua ini terjadi **tanpa pesan error**.
+
+Dengan `Date.now()`, ID berasal dari **waktu**, bukan dari jumlah isi array, sehingga:
+
+- tidak terpengaruh jumlah produk
+- tidak terpengaruh produk yang dihapus
+- ID lama tidak akan dipakai ulang
+
+| Cara | Sumber angka | Bisa dobel? |
+|---|---|---|
+| `products.length + 1` | jumlah item saat ini | ✅ Bisa, setelah ada yang dihapus |
+| `Date.now()` | waktu sekarang (milidetik) | Praktis tidak (hanya jika dua produk ditambah di milidetik yang sama) |
+
+> **Index array juga bukan ID.** Setelah satu item dihapus, index item di belakangnya bergeser. Identitas produk harus tetap, jadi gunakan `id`, bukan posisi di array.
 
 **Catatan:** `Date.now()` menghasilkan **number**, jadi cocok dengan `id` produk yang juga number. Ini penting nanti saat ID dari `dataset` dibandingkan (lihat [D.30](#30-data-attribute-dan-dataset)).
 
@@ -2391,7 +2481,8 @@ Bagian ini berisi **kode asli Stockify yang sudah selesai dikerjakan**, beserta 
 | 2.3 | Listener tombol buka/tutup modal | ✅ Selesai |
 | 2.4 | `getFormData()` | ✅ Selesai |
 | 2.5 | `validateProduct(data)` | ✅ Selesai |
-| 2.6 – 2.8 | Sisa Level 2 — Add Products | ⏳ Berikutnya |
+| 2.6 | `addProduct(data)` | ✅ Selesai |
+| 2.7 – 2.8 | Menyambungkan form (submit) | ⏳ Berikutnya |
 
 ---
 
@@ -2837,6 +2928,68 @@ Pesan error untuk stock negatif tertulis `"Price must be 0 or more."` (hasil cop
 - Kalau hanya `productData.price < 0`: kolom kosong lolos, karena `Number("")` = `0` dan `0 < 0` bernilai `false`.
 
 Dua-duanya perlu, karena menjawab dua pertanyaan berbeda.
+
+---
+
+### TODO 2.6 — `addProduct(productData)`
+
+**Lokasi:** `js/script.js`, bagian 6 (Level 2)
+
+**Tujuan:** membuat object produk baru, memasukkannya ke array `products`, lalu memperbarui tampilan.
+
+**Kode**
+```javascript
+function addProduct(productData) {
+  const newObject = {
+    id: Date.now(),
+    name: productData.name,
+    category: productData.category,
+    price: productData.price,
+    stock: productData.stock,
+  };
+  products.push(newObject);
+  renderProducts(products);
+  showToast("Product added successfully");
+}
+```
+
+**Cara kerja langkah demi langkah**
+1. **`const newObject = { ... }`** — membuat object produk baru. Object ini **belum** masuk ke array; ia hanya disimpan di variabel dulu supaya kodenya mudah dibaca.
+2. **`id: Date.now()`** — memberi ID unik dari waktu saat ini. Alasannya dijelaskan di [D.13](#13-push), termasuk kenapa `products.length + 1` berbahaya.
+3. **`name`, `category`, `price`, `stock`** — disalin dari `productData`, yaitu object yang dikirim `getFormData()` (TODO 2.4). Perhatikan: `id` **tidak** diambil dari form, karena ID bukan data yang diisi pengguna.
+4. **`products.push(newObject)`** — memasukkan object ke **akhir** array. Setelah baris ini, data berubah, tetapi **layar belum berubah**.
+5. **`renderProducts(products)`** — menggambar ulang tabel dari seluruh array. Inilah yang membuat produk baru terlihat.
+6. **`showToast("Product added successfully")`** — memberi umpan balik ke pengguna bahwa aksi berhasil.
+
+**Urutan yang penting**
+```
+ubah data (push) → gambar ulang (renderProducts) → beri tahu (showToast)
+```
+Kalau `renderProducts` dilewat, produk tersimpan di array tetapi tidak muncul di layar. Kalau `showToast` ditaruh paling awal, pesan "berhasil" muncul padahal tabel belum diperbarui.
+
+**Hasil tes**
+
+| Yang dicek | Hasil |
+|---|---|
+| `products.length` sebelum/sesudah | 8 → 9 ✅ |
+| Object baru berisi 5 property yang benar | ✅ |
+| `id` bertipe number dan unik | ✅ |
+| Tabel digambar ulang | 9 baris `<tr>` ✅ |
+| Toast tampil dengan teks yang benar | ✅ |
+
+#### 📌 Learning Note: kenapa `renderProducts(products)`, bukan `renderProducts(newObject)`
+
+**Pertanyaan:** kenapa yang dikirim seluruh array, bukan cuma produk yang baru ditambahkan?
+
+**Jawaban yang benar:** karena tujuan `addProduct()` adalah memperbarui **seluruh tampilan daftar produk**, bukan menampilkan satu produk saja.
+
+**Penjelasannya:**
+- `renderProducts()` selalu **mengosongkan** tabel lebih dulu (`innerHTML = ""`), lalu menggambar ulang dari daftar yang dikirim.
+- Kalau yang dikirim hanya `newObject`, tabel akan **kosong lalu berisi satu baris** — delapan produk lama "hilang" dari layar (walaupun datanya masih ada di array).
+- Dengan mengirim `products` (seluruh array), semua produk digambar ulang, termasuk yang baru.
+
+**Kenapa desainnya begitu?**
+Karena tabel adalah **cerminan data**. Cara paling aman menjaga tampilan tetap benar adalah menggambar ulang seluruhnya dari sumber kebenaran (`products`), bukan menambal satu baris. Pola yang sama dipakai di `deleteProduct()` dan `updateProduct()`.
 
 ---
 
