@@ -219,13 +219,13 @@ User sudah nyaman dengan pola respons di bawah. **Pertahankan pola yang sama wal
 
 > **Wajib diperbarui setiap kali ada progres.**
 
-**Terakhir diperbarui:** 2026-11-29
+**Terakhir diperbarui:** 2026-12-01
 
 | | |
 |---|---|
-| Level aktif | **Level 2 selesai** (2026-11-29). Berikutnya **Level 3 — Delete Products** |
+| Level aktif | **Level 3 — Delete Products** (dimulai 2026-11-30) |
 | Selesai | **Level 1 selesai** (2026-11-28): TODO 1.1–1.3. **Level 2 selesai** (2026-11-29): TODO 2.1–2.8 — modal, `getFormData()`, `validateProduct()` (9/9), `addProduct()`, `handleFormSubmit()`, dan listener `"submit"`. Semua didokumentasikan di README H; materi D.5, D.13, D.19, D.21 diperluas. Checklist F, tabel A, dan komentar PROGRES di `script.js` sudah diperbarui. |
-| Sedang dikerjakan | **Level 3 — Delete Products** (belum dimulai). Mulai dari TODO 3.1–3.2. |
-| Berikutnya | 3.1 `setupActionButtons()` di akhir `renderProducts` (sudah terpasang lebih awal) → 3.2 isi `setupActionButtons()` → 3.3–3.6 |
-| Catatan pemahaman | User sudah bisa menjelaskan: listener tanpa `()`; `.value` vs `productData`; data berubah ≠ tampilan berubah; `renderProducts()` menerima seluruh array; truthy/falsy (`""` vs `"0"`); kenapa ID pakai `Date.now()`; dan kenapa `"submit"` di form, bukan `"click"` di tombol. **`data-id`/`dataset` belum dikonfirmasi paham — wajib dijelaskan sebelum TODO 3.2.** |
-| Pertanyaan terbuka untuk user | — (pertanyaan `productList` vs `products` belum pernah dijawab user, tapi sudah dijelaskan di README H. Bisa ditanyakan ulang secara singkat) |
+| Sedang dikerjakan | **Level 3 — Delete Products**: TODO 3.1–3.5 selesai (tombol Delete membaca `data-id`, dialog menampilkan nama produk, `closeDeleteConfirm` mereset state, `deleteProduct()` memakai `filter` + render + toast). Berikutnya 3.6. |
+| Berikutnya | 3.6 listener tombol dialog (Confirm → `deleteProduct`, Cancel → `closeDeleteConfirm`) → tes Level 3 di browser |
+| Catatan pemahaman | User sudah bisa menjelaskan: listener tanpa `()`; `.value` vs `productData`; data berubah ≠ tampilan berubah; `renderProducts()` menerima seluruh array; truthy/falsy (`""` vs `"0"`); `Date.now()`; `"submit"` vs `"click"`; `dataset.id` string & camelCase; kenapa `find()` bukan `products[id]`; `find()` tak ketemu → `undefined` → `.name` error; kapan hasil function disimpan vs langsung dieksekusi; kenapa state `productIdToDelete` di-reset ke `null`; `!==` di `filter` menyimpan "sisanya" sedangkan `===` hanya menyisakan satu produk; listener `confirmDeleteButton` harus dibungkus function karena `deleteProduct` butuh ID, bukan event object. **Belum paham:** kenapa hasil `filter()` wajib di-assign ke `products` (sudah dijelaskan di README D.11, perlu dikonfirmasi ulang). |
+| Pertanyaan terbuka untuk user | 1) `productList` vs `products` (sudah dijelaskan di README H, bisa ditanyakan ulang singkat). 2) Kenapa `productForm.reset()` ditaruh di `closeProductModal()`, bukan `openProductModal()` — belum pernah dijawab. 3) Minta user mengulang dengan kata sendiri: kenapa `products = products.filter(...)` butuh `products =`. |

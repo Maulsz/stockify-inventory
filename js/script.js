@@ -545,6 +545,14 @@ function handleFormSubmit(event) {
 //   lalu kirim id-nya ke openEditModal(id).
 function setupActionButtons() {
   // Tulis kode kamu di sini
+  const btnDelete = document.querySelectorAll(".btn-delete");
+  btnDelete.forEach((btn) =>
+    btn.addEventListener("click", () => {
+      const dataId = Number(btn.dataset.id);
+      // openEditModal(dataId);
+      openDeleteConfirm(dataId);
+    }),
+  );
 }
 
 // ----------------------------------------------------------
@@ -567,6 +575,10 @@ function setupActionButtons() {
 // - Ingat: find() menghasilkan OBJECT (atau undefined jika tidak ada).
 function openDeleteConfirm(productId) {
   // Tulis kode kamu di sini
+  productIdToDelete = productId;
+  const product = products.find((p) => p.id === productIdToDelete);
+  confirmMessage.textContent = `${product.name} will be permanently removed from your inventory.`;
+  confirmModal.classList.add("is-open");
 }
 
 // ----------------------------------------------------------
@@ -579,6 +591,9 @@ function openDeleteConfirm(productId) {
 // - Kembalikan productIdToDelete menjadi null
 function closeDeleteConfirm() {
   // Tulis kode kamu di sini
+  confirmModal.classList.remove("is-open");
+  productIdToDelete = null; // Jelasin ini dong kenapa di reset ke null lagi
+  // dan juga ada bebrapa variable yang sudah ada dluan sebelum gw buat (set up dari agent sebelumnya) gw mau tau kenapa itu di buat dan fungsi nya buat apa
 }
 
 // ----------------------------------------------------------
@@ -597,6 +612,9 @@ function closeDeleteConfirm() {
 // - Gambar ulang tabel, lalu showToast("Product deleted").
 function deleteProduct(productId) {
   // Tulis kode kamu di sini
+  products = products.filter((p) => p.id !== productId);
+  renderProducts(products);
+  showToast(`Product deleted`);
 }
 
 // TODO 3.6 ada di bagian EVENT LISTENERS (bawah file).
@@ -839,6 +857,12 @@ productForm.addEventListener("submit", handleFormSubmit);
 //     1. memanggil deleteProduct(productIdToDelete)
 //     2. menutup dialog konfirmasi
 //   Gunakan function tanpa nama: function () { ... }
+cancelDeleteButton.addEventListener("click", closeDeleteConfirm);
+confirmDeleteButton.addEventListener("click", function () {
+  deleteProduct(productIdToDelete);
+  // confirmModal.classList.remove("is-open");
+  closeDeleteConfirm();
+});
 
 // TODO 5.3 — Search & filter
 // CLUE:
@@ -864,6 +888,7 @@ productForm.addEventListener("submit", handleFormSubmit);
 //                     Tanpa pemanggilan ini, function di atas
 //                     tidak akan pernah dijalankan!
 renderProducts(products);
+
 // TODO 5.4 (Level 5): ganti pemanggilan TODO 1.3 menjadi applyFilters()
 //                     supaya teks jumlah produk ikut terisi.
 

@@ -43,7 +43,7 @@
 | 1 | Dashboard overview | ✅ UI selesai |
 | 2 | Product list | ✅ Selesai (Level 1) |
 | 3 | Add new product | ✅ Selesai (Level 2) |
-| 4 | Delete product | ⏳ Level 3 |
+| 4 | Delete product | 🟡 `deleteProduct()` selesai (3.1–3.5), tinggal listener dialog (3.6) |
 | 5 | Edit product | ⏳ Level 4 |
 | 6 | Search products | ⏳ Level 5 |
 | 7 | Filter by category | ⏳ Level 5 |
@@ -52,7 +52,7 @@
 | 10 | Low stock indicator | 🟡 Badge selesai (Level 1), card di Level 6 |
 | 11 | Data tersimpan setelah refresh | ⏳ Level 7 |
 
-> Status saat ini: **Level 1 (Display Products) dan Level 2 (Add Products) selesai.** Tabel menampilkan produk lengkap dengan badge status, dan produk baru bisa ditambahkan lewat modal (termasuk validasi form). Statistik masih "—", dan tombol Edit/Delete belum berfungsi.
+> Status saat ini: **Level 1 (Display Products) dan Level 2 (Add Products) selesai.** Level 3 sedang berjalan: tombol Delete sudah membaca ID produk dan menampilkan dialog konfirmasi dengan nama yang benar (TODO 3.1–3.4). Yang belum: menghapus data dari array (3.5) dan menyambungkan tombol dialog (3.6). Statistik masih "—", dan tombol Edit belum berfungsi.
 
 ---
 
@@ -238,6 +238,34 @@ Semua selector DOM memakai `const` karena elemennya tetap sama selama aplikasi b
 
 > **Catatan penting:** `const` pada array **tidak** berarti isinya tidak bisa diubah. `const arr = []; arr.push(1);` itu boleh. Yang dilarang hanya `arr = [...]` (mengganti array dengan array baru). Karena di Level 3 kita akan menulis `products = products.filter(...)`, `products` harus dibuat dengan `let`.
 
+#### State: variabel untuk mengingat kondisi aplikasi
+
+Tidak semua variabel menyimpan data produk. Sebagian menyimpan **kondisi aplikasi saat ini**.
+
+| Variabel | Isinya | Arti `null` |
+|---|---|---|
+| `productIdToDelete` | id produk yang sedang dipilih untuk dihapus | tidak ada produk yang dipilih |
+| `editingProductId` | id produk yang sedang diedit | form sedang mode "Add" |
+
+**Kenapa perlu?** Karena satu aksi bisa terbagi menjadi **dua klik**:
+
+```
+klik Delete di baris tabel  →  dialog muncul  →  klik Delete di dialog
+        klik 1                                      klik 2
+```
+
+Tombol di dialog **tidak tahu** baris mana yang tadi diklik. Jadi ID-nya harus "diingat" di antara dua klik itu. Variabel state adalah tempat mengingatnya.
+
+**Kenapa harus dikembalikan ke `null` saat dialog ditutup?**
+
+Karena state hanya berlaku **selama dialog terbuka**. Setelah dialog ditutup (baik sudah dihapus maupun dibatalkan), tidak ada lagi produk yang "sedang dipilih".
+
+- `null` dipakai sebagai penanda "kosong", bukan `0`, karena `0` bisa saja menjadi id yang sah.
+- Kalau state dibiarkan berisi ID lama, kode yang mengecek `if (productIdToDelete !== null)` akan mengira masih ada pilihan aktif, sehingga bisa menghapus produk yang **salah**.
+- Analoginya seperti catatan di papan tulis: "produk yang akan dihapus: 3". Setelah dialog ditutup, catatan itu harus dihapus. Kalau dibiarkan, orang berikutnya bisa mengira produk 3 masih dipilih.
+
+Pola yang sama dipakai `editingProductId`: `null` berarti mode Add, dan dikembalikan ke `null` saat modal ditutup (TODO 4.4).
+
 **Kesalahan umum**
 - Memakai `var`. Gunakan `let`/`const` saja.
 - Membuat variabel dengan `const`, lalu mencoba meng-assign ulang.
@@ -392,6 +420,54 @@ function sendMessage(text) {
 - `validateProduct(data)` → return pesan error atau `""`.
 - `handleFormSubmit()` → memakai `return` untuk berhenti jika ada error.
 - `calculateTotalStock()` → return angka.
+
+#### Kapan hasil function perlu disimpan di variabel?
+
+Function di JavaScript bisa dibagi menjadi dua jenis berdasarkan ada tidaknya `return`.
+
+| Jenis | Ciri | Contoh | Cara memakai |
+|---|---|---|---|
+| **Menghasilkan nilai** | punya `return` | `find()`, `filter()`, `map()`, `getFormData()`, `validateProduct()` | simpan hasilnya: `const data = getFormData();` |
+| **Melakukan aksi** | tidak mengembalikan nilai berguna | `renderProducts()`, `showToast()`, `console.log()`, `classList.add()` | panggil saja: `renderProducts(products);` |
+
+**Aturan praktisnya:**
+1. Kalau **hasilnya mau dipakai lagi** (dibandingkan, diakses property-nya, dikirim ke function lain) → **simpan ke variabel**.
+2. Kalau **hanya dipakai sekali dan langsung** → boleh langsung, misalnya `console.log(getStockStatus(5).label)`.
+3. Kalau **function hanya melakukan aksi** → **jangan disimpan**. `const hasil = renderProducts(products);` membuat `hasil` bernilai `undefined`.
+
+**Analogi:** function yang `return` itu seperti mesin ATM — uangnya keluar dan harus kamu ambil (simpan). Function aksi seperti menekan tombol lift — tidak ada yang perlu dibawa pergi.
+
+**Contoh kecil:**
+```javascript
+const scores = [80, 90, 70];
+
+// filter MENGHASILKAN nilai → simpan
+const passed = scores.filter(function (score) {
+  return score >= 75;
+});
+console.log(passed);   // [80, 90]
+
+// menampilkan sesuatu = aksi → cukup dipanggil
+console.log("done");
+```
+
+**Di dalam callback `find()`: hanya return perbandingan**
+
+Callback `find()` tugasnya **hanya mengembalikan `true` atau `false`**. Jangan melakukan aksi di dalamnya.
+
+```javascript
+// ✅ callback hanya membandingkan
+const student = students.find(function (item) {
+  return item.id === 2;
+});
+
+// ❌ callback melakukan aksi, bukan membandingkan
+students.find(function (item) {
+  item.name = "diubah";   // efek samping, tidak dipakai find untuk memilih item
+});
+```
+
+`find()` memakai **nilai return** callback untuk memutuskan item mana yang cocok. Aksi seperti mengubah `textContent` atau `classList` ditulis **setelah** `find()` selesai.
 
 **Kesalahan umum**
 - **Lupa menulis `return`**, sehingga function menghasilkan `undefined`. Ini sangat sering terjadi.
@@ -820,6 +896,51 @@ fruits = fruits.filter(function (fruit) {
 // fruits sekarang: ["Apple", "Mango"]
 ```
 
+#### Kenapa hasil `filter()` harus di-assign ke variabel?
+
+`filter()` **tidak mengubah array asli**. Ia membuat array **baru** lalu mengembalikannya. Kalau hasilnya tidak disimpan, array baru itu langsung hilang.
+
+```javascript
+let fruits = ["Apple", "Banana", "Mango"];
+
+fruits.filter(function (fruit) {
+  return fruit !== "Banana";
+});
+
+console.log(fruits); // ["Apple", "Banana", "Mango"] ← masih utuh!
+```
+
+**Apa yang terjadi baris demi baris:**
+1. `fruits.filter(...)` membuat array baru `["Apple", "Mango"]`.
+2. Array baru itu **dikembalikan** sebagai nilai.
+3. Karena tidak ada yang menampungnya, nilai itu dibuang.
+4. Variabel `fruits` **masih menunjuk ke array lama** yang isinya 3 buah.
+
+**Analogi:** `filter` itu seperti **memfotokopi** daftar hadir lalu mencoret satu nama di fotokopi. Daftar asli di meja tetap utuh. Kalau kamu mau memakai hasil coretan itu, fotokopinya harus kamu **simpan** — misalnya dengan mengganti daftar asli di meja dengan fotokopi tersebut.
+
+```javascript
+fruits = fruits.filter(...);   // daftar asli diganti dengan fotokopi
+```
+
+**Di Stockify (TODO 3.5):**
+
+```javascript
+products = products.filter(function (p) {
+  return p.id !== productId;
+});
+```
+
+| Tanpa `products =` | Dengan `products =` |
+|---|---|
+| array baru berisi 7 produk dibuat lalu dibuang | array baru **menggantikan** isi `products` |
+| `products` tetap 8 produk | `products` jadi 7 produk |
+| `renderProducts` menggambar 8 produk lagi | tabel menampilkan 7 produk |
+| toast bilang "deleted" padahal tidak ada yang terhapus | toast sesuai kenyataan |
+
+Jadi ini **bukan soal clean code**, tapi soal benar atau tidak. Ini juga alasan `products` dibuat dengan `let`: variabelnya perlu **di-assign ulang** ke array baru.
+
+**Beda dengan `push` / `splice`:** method itu **mengubah array asli** secara langsung, jadi tidak perlu di-assign. `filter`, `map`, dan `find` termasuk method yang **tidak mengubah** array asli.
+
 **Penerapan di Stockify**
 - **TODO 3.5**: menghapus produk berdasarkan ID.
 - **TODO 5.1**: pencarian dan filter kategori.
@@ -893,9 +1014,43 @@ Artinya **sama persis** dengan contoh di atas. `student => student.id === 2` ada
 - **TODO 4.1**: mencari produk untuk mengisi form edit.
 - **TODO 4.2 (Cara A)**: mencari produk untuk diubah property-nya.
 
+#### Kenapa `find()`, bukan `products[dataId]`
+
+Setelah ID didapat dari tombol (`Number(button.dataset.id)`), muncul pertanyaan: kenapa tidak langsung `products[dataId]`?
+
+Karena **`id` dan index itu dua hal berbeda**.
+
+| | `id` | index |
+|---|---|---|
+| Artinya | identitas produk | posisi di dalam array |
+| Dimulai dari | angka apa saja (bisa `Date.now()`) | selalu `0` |
+| Berubah saat produk lain dihapus? | tidak | ya, semua di belakangnya bergeser |
+
+**Contoh dengan data Stockify:**
+
+| Produk | `id` | index di array |
+|---|---|---|
+| Mechanical Keyboard | 1 | 0 |
+| Wireless Mouse | 2 | 1 |
+| USB-C Hub 7-in-1 | 3 | 2 |
+| Ergonomic Office Chair | 4 | 3 |
+
+Kalau `dataId` = `3` (USB-C Hub), maka:
+
+```javascript
+products[3];   // ❌ Ergonomic Office Chair (index 3 = produk keempat)
+products.find(function (product) {
+  return product.id === 3;
+});            // ✅ USB-C Hub 7-in-1
+```
+
+Lebih parah untuk produk yang dibuat lewat `Date.now()`: ID-nya bisa `1764379200000`, sehingga `products[1764379200000]` pasti `undefined`.
+
+**Kesimpulan:** `products[dataId]` membaca **posisi**, sedangkan yang kita punya adalah **identitas**. `find()` mencocokkan isi property `id`, sehingga selalu mendapat produk yang benar.
+
 **Kesalahan umum**
 - Membandingkan number dengan string: `product.id === "2"` bernilai false karena id adalah number 2. Itulah alasan kita memakai `Number(button.dataset.id)` di TODO 3.2.
-- Langsung memakai hasil `find` tanpa memastikan hasilnya bukan `undefined`.
+- Langsung memakai hasil `find` tanpa memastikan hasilnya bukan `undefined`. Kalau produk tidak ditemukan, `find()` menghasilkan `undefined`, dan `undefined.name` menimbulkan error `Cannot read properties of undefined`. Ini jawaban untuk pertanyaan "apa yang terjadi kalau hasil `find()` langsung dipakai untuk `.name`".
 - Memakai `filter` lalu mengakses `.name`. Hasil `filter` adalah array, jadi harus `[0].name`.
 
 ---
@@ -2056,13 +2211,77 @@ Padahal untuk menghapus, kita harus tahu **ID produknya** (ingat: produk dicari 
 button.dataset.id;   // "7"
 ```
 
-Aturan namanya: **ambil kata setelah `data-`**.
+Aturan namanya: **ambil kata setelah `data-`**, dan **tanda hubung `-` berubah menjadi huruf besar** pada kata berikutnya.
 
 | Atribut HTML | Dibaca dengan | Hasil |
 |---|---|---|
 | `data-id="7"` | `element.dataset.id` | `"7"` |
 | `data-color="red"` | `element.dataset.color` | `"red"` |
-| `data-product-name="Mouse"` | `element.dataset.productName` | `"Mouse"` (tanda `-` berubah jadi huruf besar) |
+| `data-product-name="Mouse"` | `element.dataset.productName` | `"Mouse"` |
+| `data-student-class="XI RPL 1"` | `element.dataset.studentClass` | `"XI RPL 1"` |
+| `data-is-active="true"` | `element.dataset.isActive` | `"true"` (string, bukan boolean) |
+
+#### Aturan lengkap data attribute
+
+1. **Harus diawali `data-`.** Atribut lain seperti `id`, `class`, atau `title` tidak masuk ke `dataset`.
+2. **Nama setelah `data-` ditulis huruf kecil** di HTML. HTML tidak membedakan huruf besar/kecil pada nama atribut, jadi `data-ID` dianggap sama dengan `data-id`. Supaya tidak bingung, biasakan huruf kecil.
+3. **Di JavaScript, `data-` tidak ditulis lagi.** `data-id` dibaca dengan `dataset.id`.
+4. **Tanda `-` berubah menjadi camelCase.** `data-product-name` → `dataset.productName`.
+5. **Nilainya selalu string.** HTML hanya menyimpan teks. `data-id="3"` maupun `data-id=3` sama-sama menghasilkan `"3"`.
+6. **Kalau atributnya tidak ada**, hasilnya `undefined`.
+
+   ```html
+   <button class="btn-delete">Delete</button>
+   ```
+   ```javascript
+   button.dataset.id;   // undefined
+   ```
+
+7. **Bisa juga ditulis dari JavaScript.** Hasilnya tetap string.
+
+   ```javascript
+   button.dataset.id = 3;
+   // HTML menjadi: data-id="3"
+   ```
+
+8. **Alternatif membaca:** `button.getAttribute("data-id")`. Hasilnya juga string. `dataset` lebih ringkas dan tidak perlu menulis awalan `data-`.
+
+**Bentuk yang benar dan salah**
+
+| Ditulis | Hasil |
+|---|---|
+| `button.dataset.id` | ✅ `"3"` |
+| `button.dataset["data-id"]` | ❌ `undefined` |
+| `button.dataset.dataId` | ❌ `undefined` (yang benar `dataset.id`) |
+| `button.dataset.productName` untuk `data-product-name` | ✅ `"Mouse"` |
+| `button.dataset.product-name` | ❌ error (dianggap operasi pengurangan) |
+
+#### `dataset` itu datar, bukan bertingkat
+
+Kesalahan yang sering terjadi: mengira `data-product-name` dibaca sebagai `dataset.product.name`. Itu **salah**.
+
+Setiap atribut `data-*` menjadi **satu property** di `dataset`, bukan beberapa tingkat object.
+
+```html
+<button data-id="3" data-product-name="Mouse">
+```
+```javascript
+button.dataset;
+// { id: "3", productName: "Mouse" }   ← datar
+```
+
+Kalau ditulis `dataset.product.name`, JavaScript mencari property `product` yang tidak ada, sehingga muncul error `Cannot read properties of undefined`.
+
+**Analogi:** `data-product-name` adalah **satu nama** yang memakai tanda hubung, seperti nama file `my-photo.jpg`. Itu satu nama file, bukan folder `my` yang berisi file `photo`.
+
+**Cara mengubahnya:** pecah nama pada tanda `-`, kata pertama tetap huruf kecil, kata berikutnya diawali huruf besar, lalu digabung tanpa tanda hubung.
+
+| Atribut HTML | Property di `dataset` |
+|---|---|
+| `data-id` | `dataset.id` |
+| `data-product-name` | `dataset.productName` |
+| `data-student-class` | `dataset.studentClass` |
+| `data-is-active` | `dataset.isActive` |
 
 #### Contoh sederhana (bukan Stockify)
 
@@ -2517,6 +2736,12 @@ Bagian ini berisi **kode asli Stockify yang sudah selesai dikerjakan**, beserta 
 | 2.6 | `addProduct(data)` | ✅ Selesai |
 | 2.7 | `handleFormSubmit(event)` | ✅ Selesai |
 | 2.8 | Listener `"submit"` pada form | ✅ Selesai |
+| 3.1 | `setupActionButtons()` dipanggil di akhir `renderProducts` | ✅ Selesai |
+| 3.2 | `setupActionButtons()` | ✅ Selesai |
+| 3.3 | `openDeleteConfirm(id)` | ✅ Selesai |
+| 3.4 | `closeDeleteConfirm()` | ✅ Selesai |
+| 3.5 | `deleteProduct(id)` | ✅ Selesai |
+| 3.6 | Listener tombol dialog | ⏳ Berikutnya |
 
 ---
 
@@ -3164,7 +3389,194 @@ Kalau memakai `"click"`, tombol Enter tidak tertangkap sehingga form melakukan p
 
 **Bukti di HTML:** tombol Save punya `type="submit"` (`index.html` baris 276), bukan `type="button"`. Artinya tombol itu memang ditugaskan untuk mengirim form, bukan menjalankan aksi lain.
 
+**Jawaban user:** menekan Enter tidak akan menyimpan input. **Tepat.** Lebih tepatnya: tanpa listener `submit` di form, browser menjalankan perilaku bawaan form, yaitu mengirim form dan **me-reload halaman**. Setelah reload, `script.js` dijalankan ulang dari awal dan `products` kembali ke dummy data — jadi input yang baru diketik hilang.
+
 **Satu listener untuk semua jalur** — ini juga alasan kenapa `handleFormSubmit` dipisahkan dari listener (konsep APA vs KAPAN di [D.19](#19-addeventlistener)).
+
+---
+
+### TODO 3.1 — Memanggil `setupActionButtons()` di akhir `renderProducts`
+
+**Lokasi:** `js/script.js`, bagian 5 (akhir `renderProducts`)
+
+```javascript
+setupActionButtons();
+```
+
+**Kenapa di akhir `renderProducts`?**
+Karena tombol Delete dan Edit **baru dibuat** saat `renderProducts` menggambar tabel. Kalau `querySelectorAll(".btn-delete")` dijalankan sebelum tabel digambar, hasilnya kosong. Setiap kali tabel digambar ulang, tombolnya juga baru, sehingga listener harus dipasang ulang — dan itu dilakukan oleh `setupActionButtons()`.
+
+---
+
+### TODO 3.2 — `setupActionButtons()`
+
+**Lokasi:** `js/script.js`, bagian 7 (Level 3)
+
+**Tujuan:** memasang event listener pada **semua** tombol Delete di tabel.
+
+**Kode**
+```javascript
+function setupActionButtons() {
+  const btnDelete = document.querySelectorAll(".btn-delete");
+  btnDelete.forEach((btn) =>
+    btn.addEventListener("click", () => {
+      const dataId = Number(btn.dataset.id);
+      openDeleteConfirm(dataId);
+    }),
+  );
+}
+```
+
+**Cara kerja langkah demi langkah**
+1. **`document.querySelectorAll(".btn-delete")`** — mengambil **semua** tombol Delete (bukan hanya yang pertama). Hasilnya NodeList, mirip array.
+2. **`forEach`** — memasang listener ke setiap tombol satu per satu.
+3. **`btn.dataset.id`** — membaca atribut `data-id` milik tombol itu. Hasilnya **string**, sehingga dibungkus `Number()` supaya cocok dengan `id` produk yang bertipe number.
+4. **`openDeleteConfirm(dataId)`** — mengirim ID tersebut ke function dialog.
+
+**Kenapa `btn` di dalam listener menunjuk tombol yang benar?**
+Karena `btn` adalah parameter callback `forEach`. Setiap putaran membuat `btn` baru, dan listener "mengingat" `btn` milik putarannya sendiri. Jadi klik tombol USB-C Hub mengirim `3`, klik tombol lain mengirim ID-nya masing-masing.
+
+**Hasil tes**
+
+| Yang dicek | Hasil |
+|---|---|
+| Listener memanggil `openDeleteConfirm` | ✅ |
+| ID dari `dataset` dikonversi ke number | ✅ |
+| Klik baris dengan `data-id="3"` | dialog produk id 3 ✅ |
+
+---
+
+### TODO 3.3 — `openDeleteConfirm(productId)`
+
+**Lokasi:** `js/script.js`, bagian 7 (Level 3)
+
+**Tujuan:** menampilkan dialog konfirmasi dengan nama produk yang akan dihapus.
+
+**Kode**
+```javascript
+function openDeleteConfirm(productId) {
+  productIdToDelete = productId;
+  const product = products.find((p) => p.id === productIdToDelete);
+  confirmMessage.textContent = `${product.name} will be permanently removed from your inventory.`;
+  confirmModal.classList.add("is-open");
+}
+```
+
+**Cara kerja langkah demi langkah**
+1. **`productIdToDelete = productId`** — menyimpan pilihan ke **state global** (variabel yang sudah dibuat di bagian 2). Ditulis **tanpa** `const`/`let`, karena kalau memakai keduanya akan terbuat variabel baru di dalam function, dan state global tetap `null`.
+2. **`products.find(...)`** — mencari produk berdasarkan **`id`**, bukan posisi array. Lihat [D.12](#12-find).
+3. **`confirmMessage.textContent = ...`** — menulis pesan yang memuat nama produk. Ditulis **setelah** `find()` selesai, bukan di dalam callback.
+4. **`confirmModal.classList.add("is-open")`** — menampilkan dialog.
+
+**Hasil tes**
+
+| Yang dicek | Hasil |
+|---|---|
+| Pesan dialog berisi nama produk yang benar | ✅ |
+| `productIdToDelete` terisi ID yang dipilih | ✅ |
+| Dialog mendapat class `is-open` | ✅ |
+
+#### 📌 Learning Note: kenapa aksi tidak boleh ditulis di dalam callback `find()`
+
+Percobaan pertama menaruh perubahan `textContent` di dalam callback:
+
+```javascript
+products.find((product) =>
+  product.id === productIdToDelete
+    ? (confirmMessage.textContent = `...`)
+    : (confirmMessage.textContent = "")
+);
+```
+
+**Kenapa salah?** Callback `find()` hanya boleh **mengembalikan `true`/`false`**. `find()` memakai nilai return itu untuk memilih item, bukan efek sampingnya. Akibatnya:
+
+- pesan ditulis berkali-kali untuk setiap produk yang dibandingkan;
+- hasil `find()` (produk yang ditemukan) tidak pernah disimpan;
+- dialog tetap tidak terbuka karena tidak ada `classList.add("is-open")`.
+
+**Aturan:** callback `find()` / `filter()` / `map()` hanya **return nilai**. Aksi (`textContent`, `classList`, `showToast`) ditulis **setelah** method selesai.
+
+---
+
+### TODO 3.4 — `closeDeleteConfirm()`
+
+**Lokasi:** `js/script.js`, bagian 7 (Level 3)
+
+**Kode**
+```javascript
+function closeDeleteConfirm() {
+  confirmModal.classList.remove("is-open");
+  productIdToDelete = null;
+}
+```
+
+**Cara kerja**
+1. Class `is-open` dihapus, sehingga CSS menyembunyikan dialog.
+2. State `productIdToDelete` dikembalikan ke `null`, menandakan tidak ada produk yang sedang dipilih.
+
+#### 📌 Learning Note: kenapa `productIdToDelete` harus di-reset ke `null`
+
+**Jawaban user (inti):** `productIdToDelete` adalah wadah untuk menyimpan ID yang mau dihapus; kalau tidak di-`null`-kan, bisa berdampak buruk nanti.
+
+**Penjelasan:**
+- State ini adalah "ingatan" antara **klik Delete di tabel** dan **klik Delete di dialog**. Tombol di dialog tidak tahu baris mana yang dipilih, jadi ID-nya harus diingat.
+- Ingatan itu hanya berlaku **selama dialog terbuka**. Setelah dialog ditutup, tidak ada pilihan aktif.
+- Kalau dibiarkan berisi ID lama, pengecekan seperti `if (productIdToDelete !== null)` menjadi bohong: aplikasi mengira masih ada produk yang dipilih, sehingga bisa menghapus produk yang salah.
+- `null` dipakai sebagai "kosong", bukan `0`, karena `0` bisa saja id yang sah.
+
+**Analogi:** catatan di papan tulis "produk yang akan dihapus: 3". Setelah dialog ditutup, catatan itu harus dihapus. Kalau dibiarkan, orang berikutnya mengira produk 3 masih dipilih.
+
+---
+
+### TODO 3.5 — `deleteProduct(productId)`
+
+**Lokasi:** `js/script.js`, bagian 7 (Level 3)
+
+**Tujuan:** membuang satu produk dari array, menggambar ulang tabel, lalu memberi konfirmasi ke user.
+
+**Kode**
+```javascript
+function deleteProduct(productId) {
+  products = products.filter((p) => p.id !== productId);
+  renderProducts(products);
+  showToast(`Product deleted`);
+}
+```
+
+**Cara kerja langkah demi langkah**
+1. **`filter(...)`** — membuat array **baru** berisi produk yang **lolos** syarat. Syaratnya `p.id !== productId`, artinya "semua produk yang id-nya **tidak sama** dengan yang mau dihapus".
+2. **`products = ...`** — hasil filter **menggantikan** isi `products`. Tanpa assignment ini, array baru hanya "lahir lalu dibuang", dan `products` lama tetap utuh. Inilah alasan `products` memakai `let`.
+3. **`renderProducts(products)`** — menggambar ulang tabel dari data terbaru. Data berubah ≠ tampilan berubah; render tetap wajib dipanggil.
+4. **`showToast("Product deleted")`** — memberi umpan balik bahwa aksi berhasil.
+
+**Hasil tes**
+
+| Yang dicek | Hasil |
+|---|---|
+| Jumlah produk sebelum | 8 |
+| Jumlah produk sesudah `deleteProduct(3)` | 7 ✅ |
+| Produk id 3 masih ada? | tidak ✅ |
+| Toast | `"Product deleted"` + class `is-visible` ✅ |
+| Produk lain tetap utuh | ✅ (id 1, 2, 4, 5, 6, 7, 8) |
+
+#### 📌 Learning Note: `!==` vs `===` di dalam `filter()`
+
+**Jawaban user:** kalau memakai `===`, hanya produk yang id-nya sama dengan `productId` yang tampil.
+
+**Penjelasan:** `filter()` **menyimpan** item yang callback-nya mengembalikan `true`, dan **membuang** yang `false`. Jadi arah perbandingannya menentukan apa yang bertahan.
+
+| Isi filter | Yang disimpan | Akibat |
+|---|---|---|
+| `p.id !== productId` | semua **kecuali** yang dipilih | ✅ produk terhapus |
+| `p.id === productId` | **hanya** yang dipilih | ❌ semua produk lain terhapus |
+
+Contoh nyata dari tes: dengan `===` dan id 4, isi array tinggal `["Ergonomic Office Chair"]`. Semua produk lain lenyap.
+
+**Cara mengingatnya:** kita menulis **produk mana yang mau disimpan**, bukan yang mau dibuang. Karena yang disimpan adalah "sisanya", operatornya `!==`.
+
+#### 📌 Catatan: kenapa toast tetap perlu walau data sudah benar
+
+Produk memang sudah hilang dari tabel, tapi tanpa toast user tidak mendapat konfirmasi apa pun — bisa dikira tombolnya rusak atau kliknya tidak masuk. Toast adalah **umpan balik**, bukan bagian dari logika data.
 
 ---
 
