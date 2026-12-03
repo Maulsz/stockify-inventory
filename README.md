@@ -43,8 +43,8 @@
 | 1 | Dashboard overview | ✅ UI selesai |
 | 2 | Product list | ✅ Selesai (Level 1) |
 | 3 | Add new product | ✅ Selesai (Level 2) |
-| 4 | Delete product | 🟡 `deleteProduct()` selesai (3.1–3.5), tinggal listener dialog (3.6) |
-| 5 | Edit product | ⏳ Level 4 |
+| 4 | Delete product | ✅ Selesai |
+| 5 | Edit product | ✅ Selesai |
 | 6 | Search products | ⏳ Level 5 |
 | 7 | Filter by category | ⏳ Level 5 |
 | 8 | Total products statistics | ⏳ Level 6 |
@@ -52,7 +52,7 @@
 | 10 | Low stock indicator | 🟡 Badge selesai (Level 1), card di Level 6 |
 | 11 | Data tersimpan setelah refresh | ⏳ Level 7 |
 
-> Status saat ini: **Level 1 (Display Products) dan Level 2 (Add Products) selesai.** Level 3 sedang berjalan: tombol Delete sudah membaca ID produk dan menampilkan dialog konfirmasi dengan nama yang benar (TODO 3.1–3.4). Yang belum: menghapus data dari array (3.5) dan menyambungkan tombol dialog (3.6). Statistik masih "—", dan tombol Edit belum berfungsi.
+> Status saat ini: **Level 1 (Display Products), Level 2 (Add Products), Level 3 (Delete Products), dan Level 4 (Edit Products) selesai.** Produk bisa ditambah, dihapus, dan diedit lewat modal yang sama. Statistik masih "—" (Level 6).
 
 ---
 
@@ -195,6 +195,7 @@ Semua materi di bawah ini akan dipakai di Stockify. Contoh kode **sengaja dibuat
 29. [classList](#29-classlist)
 30. [Data Attribute dan dataset](#30-data-attribute-dan-dataset)
 31. [Helper Siap Pakai](#31-helper-siap-pakai)
+32. [Method Array: Mengubah vs Membuat Baru](#32-method-array-mengubah-vs-membuat-baru)
 
 ---
 
@@ -265,6 +266,38 @@ Karena state hanya berlaku **selama dialog terbuka**. Setelah dialog ditutup (ba
 - Analoginya seperti catatan di papan tulis: "produk yang akan dihapus: 3". Setelah dialog ditutup, catatan itu harus dihapus. Kalau dibiarkan, orang berikutnya bisa mengira produk 3 masih dipilih.
 
 Pola yang sama dipakai `editingProductId`: `null` berarti mode Add, dan dikembalikan ke `null` saat modal ditutup (TODO 4.4).
+
+**Contoh: satu form untuk dua tugas**
+
+Bayangkan form siswa yang dipakai untuk **menambah** siswa baru dan **mengedit** siswa lama. Formnya sama, tapi tombol Save harus tahu tugas mana yang sedang dikerjakan.
+
+```javascript
+let editingStudentId = null;   // null = tidak ada yang diedit
+
+function openEditStudent(studentId) {
+  editingStudentId = studentId;   // tulis "yang diedit: 2" di papan tulis
+  // ...isi form dengan data siswa...
+}
+
+function handleStudentSubmit() {
+  if (editingStudentId === null) {
+    addStudent(data);                          // mode ADD
+  } else {
+    updateStudent(editingStudentId, data);     // mode EDIT
+  }
+}
+```
+
+**Intinya:**
+
+| Saat membuka form | Nilai state | Arti bagi tombol Save |
+|---|---|---|
+| lewat tombol **Add Product** | `null` | tidak ada yang diedit → tambah produk baru |
+| lewat tombol **Edit** di baris | id produk | ada yang diedit → perbarui produk itu |
+
+Kalau `openEditModal` **tidak menulis** `editingProductId`, nilainya tetap `null`. Tombol Save lalu mengira sedang mode Add, sehingga produk yang diedit malah **ditambahkan sebagai produk baru** (data jadi dobel).
+
+Selain state, tampilan juga perlu berubah supaya user tahu sedang di mode apa: judul modal menjadi "Edit Product" dan tombol menjadi "Update Product".
 
 **Kesalahan umum**
 - Memakai `var`. Gunakan `let`/`const` saja.
@@ -1904,6 +1937,71 @@ Keduanya benar. Untuk Stockify, kamu boleh memilih salah satu.
 **Penerapan di Stockify**
 **TODO 4.2 (Cara A)**: cari produk dengan `find()`, lalu ubah `name`, `category`, `price`, dan `stock`-nya. Array `products` otomatis ikut terupdate.
 
+#### Dua cara memperbarui satu item di array
+
+**Cara A — ubah object-nya langsung (mutate)**
+```javascript
+const product = products.find(function (p) {
+  return p.id === productId;
+});
+
+product.name = productData.name;
+product.price = productData.price;
+// ...
+```
+`products` tidak diganti, tetapi object di dalamnya berubah. Array-nya tetap array yang sama.
+
+**Cara B — buat array baru, lalu ganti `products`**
+```javascript
+products = products.map(function (p) {
+  if (p.id === productId) {
+    return { ...p, ...productData };
+  }
+  return p;
+});
+```
+Array lama tidak diubah. `map` membuat array baru, lalu array baru itu **menggantikan** `products`.
+
+| | Cara A (mutate) | Cara B (array baru) |
+|---|---|---|
+| Array `products` diganti? | tidak | ya |
+| Object lama diubah? | ya | tidak (dibuat object baru) |
+| Perlu `let`? | tidak wajib | **ya**, karena `products` di-assign ulang |
+| Dipakai di | TODO 4.2 Cara A | TODO 4.2 Cara B |
+
+**Yang paling penting:** setelah function selesai, `products` **harus berisi versi baru**. Kalau hasil `map` disimpan ke variabel lain dan `products` tidak diganti, perubahan hanya ada di tampilan — begitu tabel digambar ulang, data lama kembali.
+
+#### Alur Edit di Stockify: kenapa ada dua function
+
+```
+klik Edit di baris (data-id = 3)
+   │
+   ▼
+openEditModal(3)
+   ├─ isi form dengan data produk 3
+   ├─ editingProductId = 3        (mode EDIT)
+   └─ buka modal
+   │
+   ▼
+user mengubah form, klik "Update Product"
+   │
+   ▼
+handleFormSubmit(event)
+   └─ updateProduct(3, dataBaru)
+        ├─ products diperbarui
+        ├─ renderProducts(products)
+        └─ showToast("Product updated")
+```
+
+| Function | Tugas |
+|---|---|
+| `openEditModal` | **menyiapkan** form: menampilkan data lama dan mengingat produk mana yang diedit |
+| `updateProduct` | **menyimpan** perubahan ke `products` setelah user klik Update |
+
+Tanpa `updateProduct`, form berubah tapi data tidak tersimpan. Tanpa `openEditModal`, form tidak tahu produk mana yang harus ditampilkan.
+
+**Analogi:** `products` adalah **buku daftar resmi**. Tabel di layar adalah **hasil print** dari buku itu. Edit berarti mengubah isi buku, lalu print ulang. Kalau hanya mengubah kertas print-nya, buku tetap lama — print berikutnya kembali ke versi lama.
+
 **Kesalahan umum**
 - Mengira `const` membuat object tidak bisa diubah. `const` hanya mencegah **assignment ulang variabel**, bukan perubahan property.
 - Tidak sengaja mengubah `id`. ID tidak boleh berubah saat edit.
@@ -2583,6 +2681,120 @@ Saat langkah yang sama muncul di banyak tempat, itu tanda kode bisa dirapikan. K
 
 ---
 
+### 32. Method Array: Mengubah vs Membuat Baru
+
+**Pengertian**
+Method array tidak semuanya memperlakukan array asli dengan cara yang sama. Ada empat kelompok:
+
+| Kelompok | Cara kerja | Contoh |
+|---|---|---|
+| **1. Mengubah array asli** (mutating) | menulis langsung ke array yang ada | `push`, `pop`, `shift`, `unshift`, `splice`, `sort`, `reverse`, `fill` |
+| **2. Membuat array baru** (non-mutating) | menyalin lalu mengubah salinannya | `map`, `filter`, `slice`, `concat`, `flat` |
+| **3. Mengembalikan nilai lain** | menjawab pertanyaan, array tetap | `find`, `findIndex`, `some`, `every`, `includes`, `indexOf`, `reduce`, `join` |
+| **4. Tidak mengembalikan nilai berguna** | hanya menjalankan aksi per item | `forEach` |
+
+**Contoh: kelompok 2 vs kelompok 1**
+```javascript
+const numbers = [3, 1, 2];
+
+// kelompok 2: membuat array baru
+const doubled = numbers.map(function (n) { return n * 2; });
+console.log(numbers);  // [3, 1, 2]  ← tidak berubah
+console.log(doubled);  // [6, 2, 4]  ← array baru
+
+// kelompok 1: mengubah array asli
+numbers.sort();
+console.log(numbers);  // [1, 2, 3]  ← array asli ikut berubah
+```
+
+**Jebakan penting: "mengubah array asli" ≠ "tidak punya nilai return"**
+
+Dua pertanyaan ini berbeda:
+
+| Pertanyaan | Contoh |
+|---|---|
+| Apakah array asli berubah? | `sort` → ya, `filter` → tidak |
+| Apakah method menghasilkan nilai? | `push` → ya (panjang baru), `forEach` → tidak (`undefined`) |
+
+```javascript
+const numbers = [1, 2];
+
+const panjangBaru = numbers.push(3);  // array BERUBAH, return = 3
+console.log(numbers);                 // [1, 2, 3]
+console.log(panjangBaru);             // 3 (bukan array!)
+
+const sorted = numbers.sort();        // array BERUBAH
+console.log(sorted === numbers);      // true — dua nama untuk array YANG SAMA
+```
+
+Jadi `sort()` mengubah array asli **dan** mengembalikan array (yang sama). Kalau mau mengurutkan tanpa mengubah aslinya, pakai salinan: `[...numbers].sort()`.
+
+#### Kenapa `sort()` dianggap berbahaya?
+
+`sort()` mengubah array asli **dan** mengembalikan **array yang sama**, bukan salinan.
+
+```javascript
+const numbers = [3, 1, 2];
+const hasil = numbers.sort();
+
+console.log(hasil === numbers);  // true — dua nama untuk array yang sama
+console.log(numbers);            // [1, 2, 3] — urutan asli hilang
+```
+
+Artinya `hasil` **bukan cadangan**. Kalau `hasil` diubah, `numbers` ikut berubah. Dan urutan asli `[3, 1, 2]` sudah tidak bisa dikembalikan.
+
+**Kenapa disebut berbahaya?** Karena biasanya **tidak menimbulkan error**. Aplikasi tetap jalan, tapi data asli berubah diam-diam. Bug seperti ini susah dilacak karena tidak ada pesan merah di Console.
+
+Kalau butuh versi terurut tanpa mengubah aslinya:
+
+```javascript
+const hasil = [...numbers].sort();      // spread → salinan dulu
+const hasil2 = numbers.slice().sort();  // slice → salinan dulu
+// atau di browser modern:
+const hasil3 = numbers.toSorted();      // langsung salinan
+```
+
+**Analogi**
+- **Kelompok 1** = menulis coretan langsung di buku tulis. Bukunya berubah.
+- **Kelompok 2** = memfotokopi halaman, lalu mencoret di fotokopi. Buku asli aman, tapi fotokopinya harus disimpan.
+- **Kelompok 3** = membaca buku lalu menjawab pertanyaan. Buku tidak berubah.
+- **Kelompok 4** = berkeliling kelas melakukan sesuatu untuk setiap siswa, tanpa membawa hasil.
+
+**Penerapan di Stockify**
+
+| Method | Dipakai di | Alasan |
+|---|---|---|
+| `push` | `addProduct` | menambah produk di akhir; memang ingin mengubah `products` |
+| `filter` | `deleteProduct` | butuh array baru tanpa produk terpilih |
+| `find` | `openDeleteConfirm` | butuh satu object produk |
+| `map` | `renderProducts` | mengubah array produk menjadi array string HTML |
+| `forEach` | `renderProducts`, `setupActionButtons` | menjalankan aksi untuk tiap item, hasilnya tidak dipakai |
+| `sort` | (belum dipakai) | kalau nanti dipakai, ingat array asli ikut terurut |
+| `reduce` | Level 6 | menghasilkan satu angka (total) |
+
+#### 📌 Learning Note: cek pemahaman method array
+
+**Pertanyaan:** dari `map`, `splice`, `find` — mana yang mengubah array asli, mana yang membuat array baru, mana yang mengembalikan satu object?
+
+**Jawaban user:** `splice` mengubah array asli, `find` mengembalikan satu object, `map` membuat array baru. **Benar semua.**
+
+**Ringkasan:**
+
+| Method | Kelompok | Contoh hasil |
+|---|---|---|
+| `splice` | mengubah array asli | array asli terpotong, return array item yang dibuang |
+| `map` | membuat array baru | `[1,2].map(n => n*2)` → `[2,4]` |
+| `find` | mengembalikan satu item | `{ id: 2, ... }` atau `undefined` |
+
+**Kesalahan umum**
+- Mengira `filter`/`map` mengubah array asli, lalu bingung kenapa data tidak berubah.
+- Mengira `sort`/`reverse` aman, padahal data asli ikut berubah.
+- Menyimpan hasil `forEach` atau `push` dengan harapan mendapat array.
+- Mengira `const` membuat array tidak bisa diubah. `const arr = [1]; arr.push(2);` tetap boleh — yang dilarang hanya `arr = [...]`.
+- Tertukar `slice` (memotong **salinan**, array asli aman) dengan `splice` (memotong **array asli**).
+
+---
+
 ## F. TODO Learning Guide
 
 > **Aturan main:** kerjakan berurutan. Setelah setiap TODO, simpan dan cek Console. Jika macet lebih dari 20–30 menit, minta **petunjuk**, bukan jawaban.
@@ -2691,8 +2903,8 @@ Total Products = **8**, Total Stock = **203**, Low Stock = **4**. Angka-angka in
 
 - [x] Level 1 — Display Products
 - [x] Level 2 — Add Products
-- [ ] Level 3 — Delete Products
-- [ ] Level 4 — Edit Products
+- [x] Level 3 — Delete Products
+- [x] Level 4 — Edit Products
 - [ ] Level 5 — Search and Filter
 - [ ] Level 6 — Dashboard Statistics
 - [ ] Level 7 — localStorage
@@ -2741,7 +2953,12 @@ Bagian ini berisi **kode asli Stockify yang sudah selesai dikerjakan**, beserta 
 | 3.3 | `openDeleteConfirm(id)` | ✅ Selesai |
 | 3.4 | `closeDeleteConfirm()` | ✅ Selesai |
 | 3.5 | `deleteProduct(id)` | ✅ Selesai |
-| 3.6 | Listener tombol dialog | ⏳ Berikutnya |
+| 3.6 | Listener tombol dialog | ✅ Selesai |
+| 4.1 | `openEditModal(id)` | ✅ Selesai |
+| 4.2 | `updateProduct(id, data)` | ✅ Selesai |
+| 4.3 | Mode Add/Edit di `handleFormSubmit` | ✅ Selesai |
+| 4.4 | Reset mode di `closeProductModal` | ✅ Selesai |
+| 4.5 | Listener tombol Edit | ✅ Selesai |
 
 ---
 
@@ -3577,6 +3794,389 @@ Contoh nyata dari tes: dengan `===` dan id 4, isi array tinggal `["Ergonomic Off
 #### 📌 Catatan: kenapa toast tetap perlu walau data sudah benar
 
 Produk memang sudah hilang dari tabel, tapi tanpa toast user tidak mendapat konfirmasi apa pun — bisa dikira tombolnya rusak atau kliknya tidak masuk. Toast adalah **umpan balik**, bukan bagian dari logika data.
+
+---
+
+### TODO 3.6 — Listener tombol pada dialog konfirmasi
+
+**Lokasi:** `js/script.js`, bagian 12 (Event Listeners)
+
+**Kode**
+```javascript
+cancelDeleteButton.addEventListener("click", closeDeleteConfirm);
+
+confirmDeleteButton.addEventListener("click", function () {
+  deleteProduct(productIdToDelete);
+  closeDeleteConfirm();
+});
+```
+
+**Cara kerja langkah demi langkah**
+1. **Cancel** → cukup satu aksi (`closeDeleteConfirm`), jadi function-nya boleh dikirim langsung **tanpa** `()`.
+2. **Confirm** → butuh **dua** aksi, jadi harus dibungkus `function () { ... }`:
+   - `deleteProduct(productIdToDelete)` — menghapus produk yang ID-nya tadi disimpan.
+   - `closeDeleteConfirm()` — menutup dialog **dan** mereset state ke `null`.
+3. **Urutan penting:** hapus dulu, baru tutup. Kalau dibalik, `closeDeleteConfirm()` sudah mengubah `productIdToDelete` menjadi `null`, sehingga `deleteProduct(null)` tidak menemukan apa pun.
+
+**Hasil tes**
+
+| Yang dicek | Hasil |
+|---|---|
+| Klik Confirm → produk terhapus | 8 → 7 ✅ |
+| Toast muncul | `"Product deleted"` ✅ |
+| Dialog tertutup | class `is-open` hilang ✅ |
+| State setelah Confirm | `null` ✅ |
+| Klik Cancel → dialog tertutup | ✅ |
+| State setelah Cancel | `null` ✅ |
+
+#### 📌 Learning Note: kenapa tombol Confirm tidak boleh dikirim langsung
+
+Percobaan pertama:
+```javascript
+confirmDeleteButton.addEventListener("click", deleteProduct);
+```
+
+`addEventListener` selalu mengirim **event object** ke function yang dipanggil. Jadi `productId` berisi object event, bukan angka:
+
+```javascript
+products.filter((p) => p.id !== eventObject);  // selalu true
+```
+
+Semua produk lolos → **tidak ada yang terhapus**, tetapi toast tetap berbunyi "Product deleted". Ini **silent bug**: user diberi tahu berhasil padahal gagal, dan Console tidak menampilkan error.
+
+**Aturan:** kirim function langsung hanya jika ia tidak butuh argumen tertentu. Kalau butuh ID/angka, bungkus dengan `function () { ... }` dan panggil sendiri di dalamnya.
+
+#### 📌 Learning Note: kenapa memakai `closeDeleteConfirm()`, bukan `classList.remove` langsung
+
+Versi pertama menutup dialog secara manual:
+```javascript
+confirmModal.classList.remove("is-open");
+```
+
+Dialognya memang tertutup, tapi `productIdToDelete` **tidak di-reset** (tes menunjukkan state masih `3` setelah produk dihapus). Akibatnya:
+
+- state menyimpan ID produk yang sudah tidak ada;
+- pengecekan seperti `if (productIdToDelete !== null)` nanti bisa salah mengira masih ada produk terpilih;
+- logika "tutup dialog" jadi ada di dua tempat, sehingga perubahan nanti harus dilakukan dua kali.
+
+Memanggil `closeDeleteConfirm()` membuat satu sumber kebenaran: semua penutupan dialog — lewat Cancel, Confirm, atau nanti tombol Escape — melewati function yang sama.
+
+---
+
+### TODO 4.1 — `openEditModal(productId)`
+
+**Lokasi:** `js/script.js`, bagian 8 (Level 4)
+
+**Tujuan:** membuka modal yang sama dengan Add, tetapi form sudah terisi data produk yang dipilih dan mode berubah menjadi Edit.
+
+**Kode**
+```javascript
+function openEditModal(productId) {
+  editingProductId = productId;
+  const produk = products.find((p) => p.id === productId);
+  modalTitle.textContent = "Edit Product";
+  submitProductButton.textContent = "Update Product";
+  nameInput.value = produk.name;
+  categoryInput.value = produk.category;
+  priceInput.value = produk.price;
+  stockInput.value = produk.stock;
+  openProductModal(produk);
+}
+```
+
+**Cara kerja langkah demi langkah**
+1. **`editingProductId = productId`** — menandai bahwa form sedang mode Edit dan produk mana yang diedit. Ditulis **tanpa** `const`/`let` karena variabelnya sudah dibuat di bagian 2.
+2. **`products.find(...)`** — mengambil object produk berdasarkan ID (bukan posisi array).
+3. **`modalTitle.textContent`** dan **`submitProductButton.textContent`** — mengubah teks agar user tahu sedang di mode Edit.
+4. **`nameInput.value` dst.** — mengisi form dengan data produk. `.value` selalu string, tapi number otomatis dikonversi.
+5. **`openProductModal()`** — memakai function yang sudah ada, tidak menulis ulang `classList.add`.
+
+**Hasil tes**
+
+| Yang dicek | Hasil |
+|---|---|
+| `editingProductId` | `1` ✅ |
+| Form terisi | Mechanical Keyboard / Electronics / 450000 / 12 ✅ |
+| Judul modal | `"Edit Product"` ✅ |
+| Teks tombol submit | `"Update Product"` ✅ |
+| Modal terbuka | class `is-open` ✅ |
+
+#### 📌 Learning Note: assignment terakhir yang menang
+
+Versi pertama menulis judul dua kali:
+
+```javascript
+modalTitle.textContent = "Edit Product";      // ✅
+// ...
+modalTitle.textContent = "Update Element";    // ❌ menimpa yang atas
+```
+
+JavaScript menjalankan kode dari atas ke bawah. Kalau satu property di-assign berkali-kali, **nilai terakhir** yang tersimpan. Itu sebabnya judul akhirnya "Update Element".
+
+**Pelajaran:** kalau hasil di layar tidak sesuai, cek apakah ada assignment lain untuk property yang sama di bawahnya.
+
+#### 📌 Learning Note: `openProductModal(produk)` — argumen yang diabaikan
+
+`openProductModal` dideklarasikan tanpa parameter:
+
+```javascript
+function openProductModal() {
+  productModal.classList.add("is-open");
+}
+```
+
+Jadi `produk` yang dikirim tidak dipakai. Tidak error, tapi membingungkan. Cukup `openProductModal()`.
+
+---
+
+### TODO 4.2 — `updateProduct(productId, productData)`
+
+**Lokasi:** `js/script.js`, bagian 8 (Level 4)
+
+**Tujuan:** menyimpan perubahan produk ke `products`, lalu memperbarui tampilan dan memberi toast.
+
+**Kode final (Cara B)**
+```javascript
+function updateProduct(productId, productData) {
+  products = products.map((p) => {
+    if (p.id === productId) {
+      return { ...p, ...productData };
+    } else {
+      return p;
+    }
+  });
+
+  renderProducts(products);
+
+  showToast("Product updated");
+}
+```
+
+**Cara kerja langkah demi langkah**
+1. **`products.map(...)`** — membuat array **baru**. Untuk setiap produk:
+   - kalau `p.id === productId` → kembalikan object baru `{ ...p, ...productData }`;
+   - kalau bukan → kembalikan `p` apa adanya.
+2. **`products = ...`** — array baru itu **menggantikan** `products`. Ini langkah paling penting: tanpa assignment, array baru dibuang dan data lama tetap dipakai.
+3. **`{ ...p, ...productData }`** — salin semua property produk lama (`id`, `name`, `category`, `price`, `stock`), lalu timpa dengan nilai baru dari form. Karena `productData` tidak punya `id`, `id` tetap dari `...p`.
+4. **`renderProducts(products)`** — menggambar ulang tabel dari sumber data terbaru.
+5. **`showToast("Product updated")`** — umpan balik ke user.
+
+**Hasil tes**
+
+| Yang dicek | Hasil |
+|---|---|
+| Jumlah produk sebelum → sesudah | 8 → 8 (tidak bertambah) ✅ |
+| `products[0].name` | `"Mechanical Keyboard"` → `"Keyboard Baru"` ✅ |
+| `products[0].id` | tetap `1` ✅ |
+| Produk lain (id 2) | tidak berubah ✅ |
+| Toast | `"Product updated"` ✅ |
+
+#### 📌 Learning Note: dua cara memperbarui item (Cara A vs Cara B)
+
+User menulis dua pendekatan di kode:
+
+**Cara A (dikomentari)** — cari lalu ubah property:
+```javascript
+const product = products.find((p) => p.id === productId);
+product.name = productData.name;
+product.price = productData.price;
+```
+Array `products` tetap sama, tapi object di dalamnya berubah. Ini berhasil karena `find()` mengembalikan object **asli**, bukan salinan.
+
+**Cara B (dipakai)** — `map` + spread:
+```javascript
+products = products.map(...);
+```
+Array lama tidak diubah; array baru menggantikan `products`.
+
+Keduanya sah. Cara B dipilih karena sekaligus melatih `map` dan spread operator. Penjelasan lengkap ada di [D.24](#24-object-modification).
+
+#### 📌 Learning Note: kenapa `products` bisa diubah padahal bukan parameter
+
+User sempat mengira `products` tidak bisa dipakai karena bukan parameter function. Padahal:
+
+- **Parameter** = nilai yang dikirim saat function dipanggil (`productId`, `productData`).
+- **Variabel luar** (global) tetap bisa dibaca dan diubah dari dalam function.
+
+```javascript
+let total = 0;
+
+function tambah(n) {
+  total = total + n;   // total bukan parameter, tetap bisa diubah
+}
+```
+
+`products` dideklarasikan dengan `let` di bagian atas file, justru supaya bisa di-assign ulang. Kalau memakai `const`, `products = ...` akan error.
+
+#### 📌 Learning Note: perjalanan bug di TODO 4.2
+
+Ini rangkaian kesalahan yang terjadi, dan pelajarannya:
+
+| Versi | Yang ditulis | Yang terjadi | Pelajaran |
+|---|---|---|---|
+| 1 | `editingProductId = products.map(...)` | state mode Edit berisi array produk | state bukan tempat menyimpan hasil olahan data |
+| 1 | `{ ...productId, ...productData }` | spread **angka** → `{}`, `id` hilang | yang di-spread harus **object produk**, bukan id |
+| 2 | `const produk = products.map(...)` lalu `renderProducts(produk)` | tabel benar sementara, `products` tetap lama | tampilan benar ≠ data benar |
+| 3 | `renderProducts(produk)` setelah `const produk` dihapus | `ReferenceError: produk is not defined` | nama variabel harus ikut berubah |
+
+**Prinsip yang dipegang:** data adalah sumber kebenaran. Ubah `products` dulu, baru render dari `products`.
+
+#### 📌 Learning Note: kenapa `{ ...p, ...productData }` tidak menghilangkan `id`
+
+- `...p` menyalin **semua** property produk lama, termasuk `id`.
+- `...productData` menimpa property yang namanya sama (`name`, `category`, `price`, `stock`).
+- `productData` tidak punya `id`, jadi `id` dari `...p` tetap bertahan.
+
+Kalau yang di-spread adalah `...products` (seluruh array), hasilnya object dengan key angka (`"0"`, `"1"`, …), bukan object produk.
+
+---
+
+### TODO 4.3 — Mode Add/Edit di `handleFormSubmit`
+
+**Lokasi:** `js/script.js`, bagian 6 (Level 2, `handleFormSubmit`)
+
+**Tujuan:** saat form disubmit, jalankan `updateProduct` jika sedang mode Edit, atau `addProduct` jika mode Add.
+
+**Kode**
+```javascript
+function handleFormSubmit(event) {
+  event.preventDefault();
+  const newData = getFormData();
+  const validasiData = validateProduct(newData);
+
+  if (validasiData) {
+    formError.textContent = validasiData;
+    formError.hidden = false;
+    return;
+  } else if (editingProductId !== null) {
+    updateProduct(editingProductId, newData);
+  } else {
+    addProduct(newData);
+  }
+  closeProductModal();
+}
+```
+
+**Cara kerja langkah demi langkah**
+1. **`if (validasiData)`** — kalau ada error, tampilkan dan berhenti (`return`). Bagian ini tidak berubah dari Level 2.
+2. **`else if (editingProductId !== null)`** — kalau state berisi ID, berarti form dibuka lewat Edit → panggil `updateProduct(id, data)`.
+3. **`else`** — state `null` berarti mode Add → panggil `addProduct(data)`.
+4. **`closeProductModal()`** di luar if/else — modal ditutup untuk kedua mode.
+
+**Kenapa `!== null`, bukan `if (editingProductId)`?**
+Karena ID produk bisa saja `0`, dan `0` dianggap falsy. `!== null` hanya bernilai false jika state benar-benar kosong.
+
+**Hasil tes**
+
+| Skenario | Hasil |
+|---|---|
+| Edit produk 1 | jumlah tetap 8, produk 1 berubah ✅ |
+| Tambah produk baru | jumlah 8 → 9 ✅ |
+| Produk lain saat edit | tidak berubah ✅ |
+
+#### 📌 Learning Note: jangan jalankan dua function sekaligus
+
+Versi pertama:
+```javascript
+} else {
+  updateProduct(editingProductId, newData);
+  addProduct(newData);
+}
+```
+Hasil tes: edit produk 1 membuat jumlah produk **8 → 9**. Produk 1 berubah, tetapi data yang sama juga ditambahkan sebagai produk baru (dobel).
+
+Selain itu, saat mode Add, `updateProduct(null, ...)` tetap dijalankan. `map` tidak menemukan id `null`, jadi array tidak berubah — tetapi `renderProducts` dan toast "Product updated" tetap dieksekusi. Toast-nya tertimpa toast berikutnya, sehingga bug ini tidak terlihat.
+
+**Aturan:** satu aksi, satu function. Gunakan `if/else`, bukan dua panggilan berurutan.
+
+#### 📌 Learning Note: kenapa `updateProduct` sebelum `closeProductModal`
+
+`closeProductModal` (setelah TODO 4.4) mereset `editingProductId` menjadi `null`. Kalau modal ditutup **dulu**, ID-nya sudah hilang saat `updateProduct` dipanggil, sehingga tidak ada produk yang terupdate.
+
+---
+
+### TODO 4.4 — Reset mode di `closeProductModal`
+
+**Lokasi:** `js/script.js`, bagian 6 (Level 2, `closeProductModal`)
+
+**Tujuan:** mengembalikan modal ke mode Add setiap kali ditutup, supaya edit berikutnya tidak "bocor" ke mode Add.
+
+**Kode**
+```javascript
+function closeProductModal() {
+  productModal.classList.remove("is-open");
+  productForm.reset();
+  editingProductId = null;
+  modalTitle.textContent = "Add Product";
+  submitProductButton.textContent = "Save Product";
+  formError.hidden = true;
+}
+```
+
+**Cara kerja**
+1. `classList.remove("is-open")` — menyembunyikan modal.
+2. `productForm.reset()` — mengosongkan semua input.
+3. `editingProductId = null` — kembali ke mode Add.
+4. `modalTitle` dan `submitProductButton` — mengembalikan tulisan default.
+5. `formError.hidden = true` — menyembunyikan pesan error lama.
+
+**Hasil tes**
+
+| Yang dicek setelah submit | Hasil |
+|---|---|
+| `editingProductId` | `null` ✅ |
+| Judul modal | `"Add Product"` ✅ |
+| Teks tombol submit | `"Save Product"` ✅ |
+
+#### 📌 Learning Note: kenapa tampilan juga harus direset
+
+**Jawaban user:** karena Add dan Edit memakai **satu modal yang sama**, dan default-nya mode Add. Kalau tulisan tidak dikembalikan, saat user menekan "Add Product" judulnya masih "Update Product". **Benar.**
+
+Penjelasan tambahan:
+
+- Satu modal dipakai dua mode. Mode ditentukan oleh **state** (`editingProductId`), tetapi user tidak melihat state — yang dilihat hanya **tulisan** di layar.
+- Kalau state sudah `null` tapi tulisan masih "Update Product", logika dan tampilan jadi tidak sinkron: aplikasi akan **menambah** produk, tapi user mengira sedang **mengedit**.
+- Karena itu, setiap kali mode berubah, **state dan tampilan harus diubah bersamaan**.
+
+---
+
+### TODO 4.5 — Listener tombol Edit
+
+**Lokasi:** `js/script.js`, bagian 7 (`setupActionButtons`)
+
+**Tujuan:** membuat tombol Edit di setiap baris membuka modal dengan data produk yang sesuai.
+
+**Kode**
+```javascript
+const btnEdit = document.querySelectorAll(".btn-edit");
+btnEdit.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const dataId = Number(btn.dataset.id);
+    openEditModal(dataId);
+  });
+});
+```
+
+**Cara kerja**
+1. `querySelectorAll(".btn-edit")` — mengambil semua tombol Edit di tabel.
+2. `forEach` — memasang listener ke setiap tombol.
+3. `Number(btn.dataset.id)` — `dataset.id` berupa string, sedangkan `id` produk berupa number.
+4. `openEditModal(dataId)` — membuka modal dengan produk tersebut.
+
+**Hasil tes (simulasi klik tombol Edit pada baris id 2)**
+
+| Yang dicek | Hasil |
+|---|---|
+| Listener terpasang di tombol Edit | ✅ |
+| Judul modal | `"Edit Product"` ✅ |
+| Teks tombol | `"Update Product"` ✅ |
+| `editingProductId` | `2` ✅ |
+| Form terisi | `"Wireless Mouse"` ✅ |
+| Modal terbuka | `is-open` ✅ |
+| Setelah ubah nama + submit | produk id 2 berubah, jumlah tetap 8 ✅ |
+| Setelah modal ditutup | judul `"Add Product"`, tombol `"Save Product"`, state `null` ✅ |
+
+**Catatan:** `setupActionButtons()` dipanggil ulang setiap kali `renderProducts()` menggambar tabel. Tombol lama hilang, tombol baru dibuat, jadi listener harus dipasang ulang — pola yang sama dengan tombol Delete di TODO 3.2.
 
 ---
 

@@ -16,8 +16,8 @@
    PROGRES:
    [x] Level 1 — Display Products
    [x] Level 2 — Add Products
-   [ ] Level 3 — Delete Products
-   [ ] Level 4 — Edit Products
+   [x] Level 3 — Delete Products
+   [x] Level 4 — Edit Products
    [ ] Level 5 — Search and Filter
    [ ] Level 6 — Dashboard Statistics
    [ ] Level 7 — localStorage
@@ -374,6 +374,9 @@ function closeProductModal() {
 
   productModal.classList.remove("is-open");
   productForm.reset();
+  editingProductId = null;
+  modalTitle.textContent = "Add Product";
+  submitProductButton.textContent = "Save Product";
   formError.hidden = true;
 }
 
@@ -507,10 +510,12 @@ function handleFormSubmit(event) {
     formError.textContent = validasiData;
     formError.hidden = false;
     return;
+  } else if (editingProductId !== null) {
+    updateProduct(editingProductId, newData);
   } else {
     addProduct(newData);
-    closeProductModal();
   }
+  closeProductModal();
 }
 
 // TODO 2.8 ada di bagian EVENT LISTENERS (bawah file).
@@ -553,6 +558,13 @@ function setupActionButtons() {
       openDeleteConfirm(dataId);
     }),
   );
+  const btnEdit = document.querySelectorAll(".btn-edit");
+  btnEdit.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const dataId = Number(btn.dataset.id);
+      openEditModal(dataId);
+    });
+  });
 }
 
 // ----------------------------------------------------------
@@ -646,6 +658,16 @@ function deleteProduct(productId) {
 // - Untuk membuka modal, kamu bisa memanggil function yang sudah ada.
 function openEditModal(productId) {
   // Tulis kode kamu di sini
+  editingProductId = productId;
+  const produk = products.find((p) => p.id === productId);
+  modalTitle.textContent = "Edit Product";
+  submitProductButton.textContent = "Update Product";
+  nameInput.value = produk.name;
+  categoryInput.value = produk.category;
+  priceInput.value = produk.price;
+  stockInput.value = produk.stock;
+  // modalTitle.textContent = "Update Element";
+  openProductModal(produk);
 }
 
 // ----------------------------------------------------------
@@ -666,6 +688,25 @@ function openEditModal(productId) {
 // - Setelah itu gambar ulang tabel dan showToast("Product updated").
 function updateProduct(productId, productData) {
   // Tulis kode kamu di sini
+  // CARA A
+  // editingProductIdx = products.find((p) => p.id === productId);
+  // produk.name = productData.name;
+  // produk.category = productData.category;
+  // produk.price = productData.price;
+  // produk.stock = productData.stock;
+
+  // CARA B
+  products = products.map((p) => {
+    if (p.id === productId) {
+      return { ...p, ...productData };
+    } else {
+      return p;
+    }
+  });
+
+  renderProducts(products);
+
+  showToast("Product updated");
 }
 
 // TODO 4.3 ada di dalam handleFormSubmit()  (Level 2).
@@ -882,7 +923,7 @@ confirmDeleteButton.addEventListener("click", function () {
    ========================================================== */
 
 // TODO 7.3 (Level 7): panggil loadProducts() PALING PERTAMA,
-//                     sebelum data ditampilkan. Kenapa harus pertama?
+//                     sebelum data ditampilkan. Kenapa h
 
 // TODO 1.3 (Level 1): panggil renderProducts() dengan array products.
 //                     Tanpa pemanggilan ini, function di atas
