@@ -18,7 +18,7 @@
    [x] Level 2 — Add Products
    [x] Level 3 — Delete Products
    [x] Level 4 — Edit Products
-   [ ] Level 5 — Search and Filter
+   [x] Level 5 — Search and Filter
    [ ] Level 6 — Dashboard Statistics
    [ ] Level 7 — localStorage
 
@@ -687,19 +687,18 @@ function openEditModal(productId) {
 //   selain itu return product apa adanya.
 // - Setelah itu gambar ulang tabel dan showToast("Product updated").
 function updateProduct(productId, productData) {
-  // Tulis kode kamu di sini
-  // CARA A
-  // editingProductIdx = products.find((p) => p.id === productId);
-  // produk.name = productData.name;
-  // produk.category = productData.category;
-  // produk.price = productData.price;
-  // produk.stock = productData.stock;
-
-  // CARA B
+  // ==========================================================
+  // CARA B (yang dipakai sekarang)
+  // Membuat array BARU dengan map().
+  // Array lama tidak diubah; array baru menggantikan products.
+  // ==========================================================
   products = products.map((p) => {
     if (p.id === productId) {
+      // Object baru: salin semua property p (termasuk id),
+      // lalu timpa dengan data baru dari form.
       return { ...p, ...productData };
     } else {
+      // Produk lain dikembalikan apa adanya.
       return p;
     }
   });
@@ -707,6 +706,25 @@ function updateProduct(productId, productData) {
   renderProducts(products);
 
   showToast("Product updated");
+
+  // ==========================================================
+  // CARA A (alternatif, TIDAK dipakai)
+  // Mengubah object produk langsung di dalam array.
+  // Array products tetap array yang sama; object di dalamnya berubah.
+  //
+  // Cara mencoba:
+  //   1. Komentari seluruh CARA B di atas.
+  //   2. Hapus tanda // di bawah ini.
+  // Jangan jalankan dua cara sekaligus.
+  // ==========================================================
+  // const produk = products.find((p) => p.id === productId);
+  // produk.name = productData.name;
+  // produk.category = productData.category;
+  // produk.price = productData.price;
+  // produk.stock = productData.stock;
+  //
+  // renderProducts(products);
+  // showToast("Product updated");
 }
 
 // TODO 4.3 ada di dalam handleFormSubmit()  (Level 2).
@@ -749,6 +767,17 @@ function updateProduct(productId, productData) {
 //   pencarian kalau kamu menghapus produk saat sedang mencari?)
 function applyFilters() {
   // Tulis kode kamu di sini
+  const word = searchInput.value.toLowerCase().trim();
+  const kategori = categoryFilter.value;
+
+  const hasil = products.filter(
+    (product) =>
+      product.name.toLowerCase().includes(word) &&
+      (kategori === "all" || kategori === product.category),
+  );
+
+  renderProducts(hasil);
+  updateResultInfo(hasil.length);
 }
 
 // ----------------------------------------------------------
@@ -765,6 +794,9 @@ function applyFilters() {
 //   perbandingan. Coba pikirkan nilai dari (count !== 0).
 function updateResultInfo(count) {
   // Tulis kode kamu di sini
+  productCount.textContent = `Showing ${count} of ${products.length} products`;
+  // emptyState.hidden = count !== 0 ? true : false;
+  emptyState.hidden = count !== 0; // versi ringkas
 }
 
 // TODO 5.3 ada di bagian EVENT LISTENERS (bawah file).
@@ -911,6 +943,9 @@ confirmDeleteButton.addEventListener("click", function () {
 // - categoryFilter saat "change" -> applyFilters
 // - Event "input" berjalan SETIAP kali pengguna mengetik satu huruf.
 
+searchInput.addEventListener("input", applyFilters);
+categoryFilter.addEventListener("change", applyFilters);
+
 // BONUS (opsional, setelah Level 4):
 // - Tutup modal ketika area gelap di luar modal diklik.
 //   Petunjuk: cek apakah event.target === productModal
@@ -928,9 +963,10 @@ confirmDeleteButton.addEventListener("click", function () {
 // TODO 1.3 (Level 1): panggil renderProducts() dengan array products.
 //                     Tanpa pemanggilan ini, function di atas
 //                     tidak akan pernah dijalankan!
-renderProducts(products);
+// renderProducts(products);
 
 // TODO 5.4 (Level 5): ganti pemanggilan TODO 1.3 menjadi applyFilters()
 //                     supaya teks jumlah produk ikut terisi.
+applyFilters(); // pake ini biar teks jumlah ikut terisi kata AI
 
 // TODO 6.5 (Level 6): panggil updateStats().

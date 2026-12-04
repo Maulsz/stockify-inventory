@@ -220,13 +220,13 @@ User sudah nyaman dengan pola respons di bawah. **Pertahankan pola yang sama wal
 
 > **Wajib diperbarui setiap kali ada progres.**
 
-**Terakhir diperbarui:** 2026-12-01
+**Terakhir diperbarui:** 2026-12-04
 
 | | |
 |---|---|
-| Level aktif | **Level 5 — Search & Filter** (mulai 2026-12-03) |
-| Selesai | **Level 1 selesai** (2026-11-28): TODO 1.1–1.3. **Level 2 selesai** (2026-11-29): TODO 2.1–2.8. **Level 3 selesai** (2026-12-01): TODO 3.1–3.6. **Level 4 selesai** (2026-12-03): TODO 4.1–4.5 — `openEditModal`, `updateProduct` (map + spread), mode Add/Edit di `handleFormSubmit`, reset mode di `closeProductModal`, listener tombol Edit. Terverifikasi lewat simulasi end-to-end. Dokumentasi di README H. |
-| Sedang dikerjakan | **Level 4 selesai**, menunggu tes akhir di browser (klik Edit → ubah → Update; lalu klik Add Product harus kembali kosong berjudul "Add Product"). Berikutnya Level 5. |
-| Berikutnya | Level 5 — Search & Filter: mulai 5.1 `applyFilters()` (filter + includes + toLowerCase + &&) |
+| Level aktif | **Level 6 — Dashboard Statistics** (mulai 2026-12-04) |
+| Selesai | **Level 1 selesai** (2026-11-28): TODO 1.1–1.3. **Level 2 selesai** (2026-11-29): TODO 2.1–2.8. **Level 3 selesai** (2026-12-01): TODO 3.1–3.6. **Level 4 selesai** (2026-12-03): TODO 4.1–4.5. Khusus 4.2, **Cara A ditulis sebagai komentar di `script.js`** (di bawah Cara B) untuk perbandingan, dan perbandingan Cara A vs B sudah didokumentasikan di README H. **Level 5 selesai** (2026-12-04): 5.1 `applyFilters` (filter nama + kategori), 5.2 `updateResultInfo` (teks jumlah + empty state), 5.3 listener `"input"`/`"change"`, 5.4 pemanggilan awal `applyFilters()`. Diverifikasi lewat simulasi: start 8, ketik "m" 5, "mouse" 1, Electronics 3, "zzz" 0 + empty state tampil. |
+| Sedang dikerjakan | **Level 6 — Dashboard Statistics**. TODO 6.1 `calculateTotalStock()` belum diisi. Statistik di halaman masih "—". |
+| Berikutnya | Level 6: baca README bagian 25 (`reduce()`), lalu 6.1 `calculateTotalStock()` — `products.reduce(function (total, product) { ... }, 0)`. |
 | Catatan pemahaman | User sudah bisa menjelaskan: listener tanpa `()`; `.value` vs `productData`; data berubah ≠ tampilan berubah; `renderProducts()` menerima seluruh array; truthy/falsy (`""` vs `"0"`); `Date.now()`; `"submit"` vs `"click"`; `dataset.id` string & camelCase; kenapa `find()` bukan `products[id]`; `find()` tak ketemu → `undefined` → `.name` error; kapan hasil function disimpan vs langsung dieksekusi; kenapa state `productIdToDelete` di-reset ke `null`; `!==` di `filter`; listener `confirmDeleteButton` harus dibungkus function; kenapa hasil `filter()` wajib di-assign; klasifikasi method array (**dikonfirmasi benar 2026-12-02**); kenapa state + tampilan modal harus direset karena Add/Edit memakai satu modal dengan default Add (**jawaban benar 2026-12-03**). |
 | Pertanyaan terbuka untuk user | 1) `productList` vs `products` (sudah dijelaskan di README H, bisa ditanyakan ulang singkat). 2) Kenapa `editingProductId` harus diisi di `openEditModal` — apa jadinya di `handleFormSubmit` kalau tetap `null`? (belum dijawab eksplisit, tapi kodenya sudah benar). |

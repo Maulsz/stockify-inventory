@@ -45,14 +45,14 @@
 | 3 | Add new product | ✅ Selesai (Level 2) |
 | 4 | Delete product | ✅ Selesai |
 | 5 | Edit product | ✅ Selesai |
-| 6 | Search products | ⏳ Level 5 |
-| 7 | Filter by category | ⏳ Level 5 |
+| 6 | Search products | ✅ Selesai (Level 5) |
+| 7 | Filter by category | ✅ Selesai (Level 5) |
 | 8 | Total products statistics | ⏳ Level 6 |
 | 9 | Total stock statistics | ⏳ Level 6 |
 | 10 | Low stock indicator | 🟡 Badge selesai (Level 1), card di Level 6 |
 | 11 | Data tersimpan setelah refresh | ⏳ Level 7 |
 
-> Status saat ini: **Level 1 (Display Products), Level 2 (Add Products), Level 3 (Delete Products), dan Level 4 (Edit Products) selesai.** Produk bisa ditambah, dihapus, dan diedit lewat modal yang sama. Statistik masih "—" (Level 6).
+> Status saat ini: **Level 1 (Display Products), Level 2 (Add Products), Level 3 (Delete Products), Level 4 (Edit Products), dan Level 5 (Search & Filter) selesai.** Produk bisa ditambah, dihapus, diedit, dicari, dan difilter lewat modal serta toolbar yang sama. Statistik masih "—" (Level 6).
 
 ---
 
@@ -984,6 +984,49 @@ Jadi ini **bukan soal clean code**, tapi soal benar atau tidak. Ini juga alasan 
 - Mengira `filter` mengubah array asli. Hasilnya harus disimpan ke variabel.
 - Saat menghapus, menulis syarat yang terbalik (`===` padahal seharusnya `!==`).
 
+#### Menggabungkan dua syarat: pencarian + kategori
+
+Pencarian dan filter kategori punya syarat masing-masing, lalu digabung dengan `&&` (keduanya harus cocok).
+
+| Syarat | Pertanyaan yang dijawab | Contoh |
+|---|---|---|
+| cocok nama | Apakah nama produk mengandung kata kunci? | `product.name.toLowerCase().includes(keyword)` |
+| cocok kategori | Apakah kategori produk boleh ditampilkan? | `kategori === "all" \|\| product.category === kategori` |
+
+Syarat kategori butuh `||` karena ada **dua alasan** sebuah produk boleh lolos:
+1. Pengguna memilih `"all"` → semua kategori boleh.
+2. Kategori produk **sama dengan** kategori yang dipilih.
+
+> **Hati-hati urutan operator:** `&&` dihitung lebih dulu daripada `||`. Tanpa tanda kurung, `a && b || c` dibaca `(a && b) || c`, sehingga hasilnya bisa salah. Bungkus syarat kategori dengan kurung: `cocokNama && (kategori === "all" || product.category === kategori)`.
+
+**Analogi:** boleh masuk gedung kalau **punya kartu identitas** DAN (**semua pintu** ATAU **pintu yang sesuai kartu**). Tanpa kurung, artinya berubah jadi: (punya kartu DAN semua pintu) ATAU pintu yang sesuai kartu — orang tanpa kartu jadi bisa ikut masuk.
+
+**Contoh dengan data lain (siswa):**
+
+```javascript
+const students = [
+  { name: "Budi", major: "RPL" },
+  { name: "Sari", major: "TKJ" },
+  { name: "Andi", major: "RPL" },
+];
+
+const selectedMajor = "RPL";
+
+const hasil = students.filter(function (student) {
+  return selectedMajor === "all" || student.major === selectedMajor;
+});
+
+console.log(hasil); // Budi & Andi
+```
+
+**Cara membacanya:**
+1. `selectedMajor` diambil **sekali** di luar `filter`, karena nilainya sama untuk semua siswa.
+2. Untuk setiap siswa, `selectedMajor === "all"` dicek dulu. Kalau `selectedMajor` berisi `"all"`, hasilnya `true` → semua siswa lolos tanpa perlu mengecek jurusannya.
+3. Kalau bukan `"all"`, `||` lanjut mengecek `student.major === selectedMajor`.
+4. Hasil `filter` **ditampung** di variabel `hasil`, lalu bisa dipakai (misalnya dicetak atau dirender).
+
+**Di Stockify (TODO 5.1):** hasil filter **bukan** pengganti `products`. `products` adalah data asli dan harus tetap utuh. Hasil filter ditampung di variabel baru (misalnya `hasil`), lalu dikirim ke `renderProducts(hasil)`.
+
 ---
 
 ### 12. find()
@@ -1531,6 +1574,51 @@ loginForm.addEventListener("submit", function (event) {
 ```
 
 Kalau memakai `"click"` pada tombol, tombol Enter harus ditangani terpisah dengan `keydown` — dua pekerjaan untuk satu tujuan. Selain itu, `event.preventDefault()` paling masuk akal dipanggil pada event `submit`, karena di situlah browser hendak me-reload halaman.
+
+#### Beda event `"input"` dan `"change"`
+
+Keduanya dipakai pada elemen form, tetapi beda soal **kapan nilai dianggap berubah**.
+
+| | `"input"` | `"change"` |
+|---|---|---|
+| Kapan menyala | Setiap kali nilai berubah, huruf per huruf | Setelah perubahan "dikonfirmasi" |
+| Teks (`<input type="text">`) | Setiap ketikan, paste, hapus | Saat input kehilangan fokus (blur), **jika** nilainya berubah |
+| `<select>` | Saat pilihan berubah (browser modern) | Saat pilihan berubah |
+| Paling cocok untuk | Pencarian langsung (*live search*) | Filter dropdown, checkbox, radio |
+
+**Kenapa search memakai `"input"`?**
+Karena kita ingin tabel langsung menyusut **setiap kali pengguna mengetik satu huruf**. Kalau memakai `"change"`, pencarian baru jalan setelah pengguna klik di luar kotak pencarian — terasa lambat dan tidak wajar.
+
+**Kenapa filter kategori memakai `"change"`?**
+Karena `<select>` tidak diketik huruf per huruf; nilainya berubah sekaligus saat sebuah opsi dipilih. `"change"` sudah menangkap momen itu.
+
+**Contoh kecil:**
+```html
+<input id="name-input" placeholder="Name">
+<select id="major-select">
+  <option value="all">All Majors</option>
+  <option value="RPL">RPL</option>
+  <option value="TKJ">TKJ</option>
+</select>
+```
+```javascript
+const nameInput = document.querySelector("#name-input");
+const majorSelect = document.querySelector("#major-select");
+
+nameInput.addEventListener("input", function () {
+  console.log("sedang mengetik:", nameInput.value);
+});
+
+majorSelect.addEventListener("change", function () {
+  console.log("pilihan berubah:", majorSelect.value);
+});
+```
+
+Kalau mengetik `"Budi"`:
+- `"input"` menyala **4 kali**: `"B"`, `"Bu"`, `"Bud"`, `"Budi"`.
+- `"change"` belum menyala sampai kamu klik di luar input (blur).
+
+> **Catatan:** mengubah `.value` lewat JavaScript **tidak** memicu `"input"` maupun `"change"`. Event hanya terjadi karena interaksi pengguna (mengetik, memilih, paste). Ini penting saat mengetes kode.
 
 **Kesalahan umum**
 - Menulis `()` setelah nama function.
@@ -2905,7 +2993,7 @@ Total Products = **8**, Total Stock = **203**, Low Stock = **4**. Angka-angka in
 - [x] Level 2 — Add Products
 - [x] Level 3 — Delete Products
 - [x] Level 4 — Edit Products
-- [ ] Level 5 — Search and Filter
+- [x] Level 5 — Search and Filter
 - [ ] Level 6 — Dashboard Statistics
 - [ ] Level 7 — localStorage
 - [ ] Bonus — Tutup modal dengan klik overlay & tombol Escape
@@ -2959,6 +3047,10 @@ Bagian ini berisi **kode asli Stockify yang sudah selesai dikerjakan**, beserta 
 | 4.3 | Mode Add/Edit di `handleFormSubmit` | ✅ Selesai |
 | 4.4 | Reset mode di `closeProductModal` | ✅ Selesai |
 | 4.5 | Listener tombol Edit | ✅ Selesai |
+| 5.1 | `applyFilters()` | ✅ Selesai |
+| 5.2 | `updateResultInfo(count)` | ✅ Selesai |
+| 5.3 | Listener search & filter | ✅ Selesai |
+| 5.4 | Pemanggilan awal `applyFilters()` | ✅ Selesai |
 
 ---
 
@@ -3973,23 +4065,54 @@ function updateProduct(productId, productData) {
 
 #### 📌 Learning Note: dua cara memperbarui item (Cara A vs Cara B)
 
-User menulis dua pendekatan di kode:
+Di `script.js`, **Cara B aktif** dan **Cara A disimpan sebagai komentar** tepat di bawahnya, supaya bisa dibandingkan. Jangan jalankan dua-duanya sekaligus.
 
-**Cara A (dikomentari)** — cari lalu ubah property:
+**Cara A (komentar) — ubah object-nya langsung:**
 ```javascript
-const product = products.find((p) => p.id === productId);
-product.name = productData.name;
-product.price = productData.price;
-```
-Array `products` tetap sama, tapi object di dalamnya berubah. Ini berhasil karena `find()` mengembalikan object **asli**, bukan salinan.
+const produk = products.find((p) => p.id === productId);
+produk.name = productData.name;
+produk.category = productData.category;
+produk.price = productData.price;
+produk.stock = productData.stock;
 
-**Cara B (dipakai)** — `map` + spread:
+renderProducts(products);
+showToast("Product updated");
+```
+
+- `products` **tidak diganti**; array-nya tetap sama.
+- Object di dalam array **berubah**, karena `find()` mengembalikan object **asli**, bukan salinan.
+- Tidak perlu `let` untuk `products` (tapi di Stockify tetap `let` karena delete memakainya).
+
+**Cara B (aktif) — buat array baru:**
 ```javascript
-products = products.map(...);
-```
-Array lama tidak diubah; array baru menggantikan `products`.
+products = products.map((p) => {
+  if (p.id === productId) {
+    return { ...p, ...productData };
+  }
+  return p;
+});
 
-Keduanya sah. Cara B dipilih karena sekaligus melatih `map` dan spread operator. Penjelasan lengkap ada di [D.24](#24-object-modification).
+renderProducts(products);
+showToast("Product updated");
+```
+
+- Array lama **tidak diubah**.
+- `map` membuat object baru untuk produk yang diedit, lalu array baru itu menggantikan `products`.
+- Object lama tetap utuh (berguna kalau nanti butuh fitur undo).
+
+**Perbandingan**
+
+| | Cara A | Cara B |
+|---|---|---|
+| Array `products` diganti? | tidak | ya |
+| Object lama diubah? | ya | tidak |
+| Perlu `let`? | tidak wajib | ya |
+| Cocok untuk | kode sederhana | pola immutable (React, state management) |
+| Dipakai di Stockify | sebagai komentar | ✅ aktif |
+
+Hasil akhir **data sama**: produk yang diedit berisi nilai baru. Yang berbeda hanya **caranya**. Penjelasan konsep ada di [D.24](#24-object-modification).
+
+**Kalau mau mencoba Cara A:** komentari seluruh blok Cara B, lalu hapus `//` di blok Cara A. Setelah selesai, kembalikan lagi ke Cara B supaya sesuai dokumentasi.
 
 #### 📌 Learning Note: kenapa `products` bisa diubah padahal bukan parameter
 
@@ -4177,6 +4300,173 @@ btnEdit.forEach((btn) => {
 | Setelah modal ditutup | judul `"Add Product"`, tombol `"Save Product"`, state `null` ✅ |
 
 **Catatan:** `setupActionButtons()` dipanggil ulang setiap kali `renderProducts()` menggambar tabel. Tombol lama hilang, tombol baru dibuat, jadi listener harus dipasang ulang — pola yang sama dengan tombol Delete di TODO 3.2.
+
+---
+
+### TODO 5.1 — `applyFilters()`
+
+**Lokasi:** `js/script.js`, bagian 9 (Level 5)
+
+**Tujuan:** menampilkan hanya produk yang cocok dengan kata kunci pencarian **dan** kategori yang dipilih.
+
+**Kode**
+```javascript
+function applyFilters() {
+  // Tulis kode kamu di sini
+  const word = searchInput.value.toLowerCase().trim();
+  const kategori = categoryFilter.value;
+
+  const hasil = products.filter(
+    (product) =>
+      product.name.toLowerCase().includes(word) &&
+      (kategori === "all" || kategori === product.category),
+  );
+
+  renderProducts(hasil);
+  updateResultInfo(hasil.length);
+}
+```
+
+**Cara kerja**
+1. `searchInput.value` — mengambil teks dari kotak pencarian.
+2. `.toLowerCase().trim()` — mengubah ke huruf kecil dan membuang spasi di awal/akhir, supaya `" Mouse "` tetap cocok dengan `"Wireless Mouse"`.
+3. `categoryFilter.value` — mengambil kategori yang dipilih (`"all"`, `"Electronics"`, dan seterusnya).
+4. `products.filter(...)` — membuat array baru berisi produk yang lolos:
+   - `product.name.toLowerCase().includes(word)` — apakah nama produk mengandung kata kunci? Kata kunci kosong (`""`) selalu `true`, jadi semua produk lolos saat kotak pencarian kosong.
+   - `kategori === "all" || kategori === product.category` — produk lolos jika pengguna memilih "all" **atau** kategorinya sama dengan pilihan.
+   - `&&` — kedua syarat harus benar.
+5. `const hasil = ...` — hasil filter disimpan di variabel baru.
+6. `renderProducts(hasil)` — menggambar **hasil filter**, bukan seluruh `products`.
+7. `updateResultInfo(hasil.length)` — mengirim jumlah hasil. Isi function ini masih TODO 5.2, jadi teksnya belum berubah.
+
+**Kenapa hasil filter tidak dimasukkan ke `products`?**
+
+`products` adalah data asli. Kalau hasil pencarian disimpan ke `products`, produk yang tidak cocok akan **hilang permanen** — menghapus kata kunci tidak akan memunculkannya lagi. Karena itu hasil filter disimpan di variabel terpisah (`hasil`) dan hanya dipakai untuk tampilan. Ini berbeda dengan `deleteProduct`, yang memang bertujuan mengubah data.
+
+**Hasil tes (simulasi)**
+
+| Input | Baris dirender | Produk |
+|---|---|---|
+| All + kotak kosong | 8 | semua produk |
+| `"mouse"` + All | 1 | Wireless Mouse |
+| `"MOUSE"` + All | 1 | Wireless Mouse (tidak peduli huruf besar/kecil) |
+| `"  mouse  "` + All | 1 | spasi di awal/akhir di-trim |
+| Electronics | 3 | Mechanical Keyboard, Wireless Mouse, 27-inch LED Monitor |
+| Stationery | 2 | A5 Dotted Notebook, Gel Pen Set |
+| Furniture | 1 | Ergonomic Office Chair |
+| `"pen"` + Stationery | 1 | Gel Pen Set (12 pcs) |
+| `"chair"` + Electronics | 0 | kombinasi tidak ada |
+| `"zzz"` + All | 0 | tidak ada yang cocok |
+
+**Learning Note — dua kesalahan yang sempat terjadi**
+
+1. **Syarat kategori awalnya hanya `kategori === "all"`.** Saat kategori `"Electronics"`, `"Electronics" === "all"` bernilai `false`, sehingga `&&` membuat semua produk dibuang dan hasilnya array kosong. Perbaikannya: tambahkan kemungkinan kedua dengan `||` — pilih "all" **atau** kategori produk sama. Bagian ini harus dibungkus kurung karena `&&` dihitung lebih dulu daripada `||`.
+2. **Hasil `filter` awalnya tidak ditampung.** `filter` mengembalikan array baru; kalau tidak disimpan, array itu dibuang dan `products` tetap 8. Akibatnya `renderProducts(products)` selalu menggambar semua produk. Solusinya: `const hasil = products.filter(...)`, lalu render `hasil`.
+
+**Pelajaran:** `filter` dipakai untuk **menyaring tampilan** (hasil disimpan di variabel baru), sedangkan **mengubah data** (seperti menghapus produk) barulah yang menimpa `products`.
+
+---
+
+### TODO 5.2 — `updateResultInfo(count)`
+
+**Lokasi:** `js/script.js`, bagian 9 (Level 5)
+
+**Tujuan:** menampilkan teks "Showing X of Y products" dan empty state saat hasil pencarian kosong.
+
+**Kode**
+```javascript
+function updateResultInfo(count) {
+  // Tulis kode kamu di sini
+  productCount.textContent = `Showing ${count} of ${products.length} products`;
+  emptyState.hidden = count !== 0 ? true : false;
+}
+```
+
+**Cara kerja**
+1. `count` adalah jumlah hasil filter yang dikirim dari `applyFilters` (`hasil.length`).
+2. `productCount.textContent = ...` — mengganti teks elemen `#product-count`. Template literal `${count}` dan `${products.length}` menyisipkan angka: X = jumlah hasil, Y = jumlah seluruh data.
+3. `emptyState.hidden = count !== 0 ? true : false` — kalau ada hasil (`count !== 0`), empty state disembunyikan; kalau kosong (`count === 0`), empty state ditampilkan.
+
+**Kenapa angka kedua `products.length`, bukan `count`?**
+
+"Showing 1 of 8 products" berarti **1 hasil** dari **8 total produk**. `count` berubah mengikuti filter, sedangkan `products.length` tetap jumlah seluruh data asli. Kalau keduanya memakai `count`, teksnya akan menjadi "Showing 1 of 1 products" — kehilangan informasi total.
+
+**Opsional (bukan wajib):** `count !== 0 ? true : false` menghasilkan nilai yang sama dengan `count !== 0`. Bisa disederhanakan menjadi:
+
+```javascript
+emptyState.hidden = count !== 0;
+```
+
+Kode yang sekarang tidak salah, hanya lebih panjang.
+
+**Hasil tes (simulasi)**
+
+| Panggilan | `#product-count` | `emptyState.hidden` |
+|---|---|---|
+| `applyFilters()` All + kosong | `"Showing 8 of 8 products"` | `true` (empty state disembunyikan) |
+| `applyFilters()` `"mouse"` | `"Showing 1 of 8 products"` | `true` |
+| `applyFilters()` `"zzz"` | `"Showing 0 of 8 products"` | `false` (empty state tampil) |
+| `updateResultInfo(0)` | `"Showing 0 of 8 products"` | `false` |
+| `updateResultInfo(5)` | `"Showing 5 of 8 products"` | `true` |
+
+---
+
+### TODO 5.3 — Listener search & filter
+
+**Lokasi:** `js/script.js`, bagian 12 (Event Listeners)
+
+**Tujuan:** menjalankan `applyFilters()` otomatis saat pengguna mengetik atau mengganti kategori.
+
+**Kode**
+```javascript
+searchInput.addEventListener("input", applyFilters);
+categoryFilter.addEventListener("change", applyFilters);
+```
+
+**Cara kerja**
+1. `searchInput` — kotak pencarian. Event `"input"` menyala **setiap kali isinya berubah**, termasuk setiap huruf yang diketik.
+2. `categoryFilter` — dropdown kategori. Event `"change"` menyala saat pilihan berubah.
+3. Keduanya memanggil `applyFilters` — function yang sama, jadi pencarian dan filter selalu dihitung ulang bersamaan.
+4. Nama function dikirim **tanpa `()`**, supaya browser yang memanggilnya nanti saat event terjadi.
+
+**Hasil tes (simulasi event)**
+
+| Aksi | Baris | Teks | Empty state |
+|---|---|---|---|
+| Program start | 8 | `"Showing 8 of 8 products"` | disembunyikan |
+| Ketik `"m"` | 5 | `"Showing 5 of 8 products"` | disembunyikan |
+| Ketik `"mouse"` | 1 | `"Showing 1 of 8 products"` | disembunyikan |
+| Pilih Electronics | 3 | `"Showing 3 of 8 products"` | disembunyikan |
+| Ketik `"zzz"` | 0 | `"Showing 0 of 8 products"` | tampil |
+| Hapus kata kunci (Electronics tetap) | 3 | `"Showing 3 of 8 products"` | disembunyikan |
+
+---
+
+### TODO 5.4 — Ganti pemanggilan awal dengan `applyFilters()`
+
+**Lokasi:** `js/script.js`, bagian 13 (Program Start)
+
+**Tujuan:** saat halaman pertama dibuka, tabel dan teks jumlah produk langsung terisi dengan benar.
+
+**Kode**
+```javascript
+// TODO 1.3 (Level 1): panggil renderProducts() dengan array products.
+// renderProducts(products);
+
+// TODO 5.4 (Level 5): ganti pemanggilan TODO 1.3 menjadi applyFilters()
+applyFilters();
+```
+
+**Cara kerja**
+1. Saat halaman dibuka, `applyFilters()` dipanggil sekali.
+2. Isi kotak pencarian masih kosong (`""`) → semua nama cocok.
+3. Kategori masih `"all"` → semua kategori lolos.
+4. Hasilnya 8 produk, lalu `renderProducts(hasil)` menggambar tabel dan `updateResultInfo(hasil.length)` mengisi teks "Showing 8 of 8 products".
+5. Kalau hanya memakai `renderProducts(products)`, tabel tetap tampil, tetapi teks jumlah produk dan empty state tidak ikut diatur.
+
+**Catatan:** baris lama `renderProducts(products)` boleh dihapus atau dibiarkan sebagai komentar. Fungsinya sudah digantikan oleh `applyFilters()`.
+
+**Hasil tes:** saat program start, tabel berisi 8 baris, teks `"Showing 8 of 8 products"`, dan empty state tersembunyi. ✅
 
 ---
 
