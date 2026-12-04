@@ -47,12 +47,12 @@
 | 5 | Edit product | ✅ Selesai |
 | 6 | Search products | ✅ Selesai (Level 5) |
 | 7 | Filter by category | ✅ Selesai (Level 5) |
-| 8 | Total products statistics | ⏳ Level 6 |
-| 9 | Total stock statistics | ⏳ Level 6 |
-| 10 | Low stock indicator | 🟡 Badge selesai (Level 1), card di Level 6 |
+| 8 | Total products statistics | ✅ Selesai (Level 6) |
+| 9 | Total stock statistics | ✅ Selesai (Level 6) |
+| 10 | Low stock indicator | ✅ Selesai (Level 6) |
 | 11 | Data tersimpan setelah refresh | ⏳ Level 7 |
 
-> Status saat ini: **Level 1 (Display Products), Level 2 (Add Products), Level 3 (Delete Products), Level 4 (Edit Products), dan Level 5 (Search & Filter) selesai.** Produk bisa ditambah, dihapus, diedit, dicari, dan difilter lewat modal serta toolbar yang sama. Statistik masih "—" (Level 6).
+> Status saat ini: **Level 1 (Display Products), Level 2 (Add Products), Level 3 (Delete Products), Level 4 (Edit Products), Level 5 (Search & Filter), dan Level 6 (Dashboard Statistics) selesai.** Produk bisa ditambah, dihapus, diedit, dicari, dan difilter; kartu statistik ikut berubah setiap kali data berubah. Yang tersisa: localStorage (Level 7).
 
 ---
 
@@ -978,6 +978,7 @@ Jadi ini **bukan soal clean code**, tapi soal benar atau tidak. Ini juga alasan 
 - **TODO 3.5**: menghapus produk berdasarkan ID.
 - **TODO 5.1**: pencarian dan filter kategori.
 - **TODO 6.3**: menghitung produk low stock (filter + `.length`).
+- **addProduct / deleteProduct / updateProduct**: memanggil `applyFilters()` setelah data berubah, supaya filter yang sedang aktif tidak hilang.
 
 **Kesalahan umum**
 - Lupa `return`, sehingga hasilnya array kosong.
@@ -2165,6 +2166,138 @@ const totalQty = cart.reduce(function (total, cartItem) {
 console.log(totalQty); // 5
 ```
 
+#### Anatomi lengkap: dua parameter callback dan nilai awal
+
+Perhatikan posisi setiap bagian:
+
+```javascript
+array.reduce( function (accumulator, item) { ... }, nilaiAwal );
+//            └──────────── callback ────────────┘  └─ argumen ke-2 ─┘
+```
+
+`reduce` menerima **dua argumen**:
+
+1. **Callback** — function yang dipanggil sekali untuk setiap item.
+2. **Nilai awal** — nilai pertama untuk accumulator. Di Stockify nilainya `0`.
+
+Callback-nya sendiri menerima dua parameter:
+
+| Posisi | Nama umum | Isinya | Berubah tiap putaran? |
+|---|---|---|---|
+| Parameter 1 | `accumulator` / `total` | hasil sementara dari putaran sebelumnya | ✅ ya |
+| Parameter 2 | `item` / `product` | item array yang sedang diproses | ✅ ya |
+
+Jadi `total` **bukan** "jumlah semua produk" sejak awal. Nilainya dimulai dari **nilai awal** (`0`), lalu bertambah sedikit demi sedikit. Sementara `item` berganti ke produk berikutnya di setiap putaran.
+
+**Kenapa `0` ditulis di luar kurawal?**
+
+Karena `0` adalah **argumen kedua milik `reduce`**, bukan bagian dari isi callback. Yang masuk ke dalam `{ ... }` hanya kode yang dijalankan setiap putaran.
+
+```javascript
+products.reduce(function (total, product) {
+  return total + product.stock;
+}, 0);
+// ↑ callback selesai di sini
+//    ↑ 0 adalah argumen kedua reduce
+```
+
+Kalau `0` ditulis di dalam callback (misalnya `return total + product.stock + 0`), artinya berbeda — `total` tidak punya nilai awal, dan `reduce` akan memakai produk pertama sebagai accumulator.
+
+**Trace dengan data Stockify**
+
+| Putaran | `total` sebelum | `product` | `product.stock` | `return` | `total` sesudah |
+|---|---|---|---|---|---|
+| 1 | 0 | Mechanical Keyboard | 12 | 0 + 12 | 12 |
+| 2 | 12 | Wireless Mouse | 34 | 12 + 34 | 46 |
+| 3 | 46 | USB-C Hub 7-in-1 | 6 | 46 + 6 | 52 |
+| 4 | 52 | Ergonomic Office Chair | 4 | 52 + 4 | 56 |
+| 5 | 56 | Aluminium Laptop Stand | 18 | 56 + 18 | 74 |
+| 6 | 74 | A5 Dotted Notebook | 120 | 74 + 120 | 194 |
+| 7 | 194 | Gel Pen Set (12 pcs) | 0 | 194 + 0 | 194 |
+| 8 | 194 | 27-inch LED Monitor | 9 | 194 + 9 | **203** |
+
+Nilai return terakhir (203) menjadi hasil `reduce`.
+
+**Kalau `0` dihilangkan**
+
+```javascript
+const totalStok = products.reduce(function (total, product) {
+  return total + product.stock;
+});
+```
+
+- Putaran pertama: `total` = **object produk pertama** (bukan angka), `product` = produk kedua.
+- `object + 34` → JavaScript mengubah object menjadi string `"[object Object]"`, hasilnya `"[object Object]34"`.
+- Putaran berikutnya terus menempel: `"[object Object]34641812009..."`.
+- Hasil akhirnya **string aneh**, bukan angka 203.
+
+Itu sebabnya nilai awal `0` **wajib** saat menjumlahkan property dari array of objects.
+
+Untuk array angka biasa, nilai awal boleh dihilangkan karena elemen pertama sudah berupa angka:
+
+```javascript
+[5, 10, 15].reduce(function (total, n) { return total + n; });      // 30
+[5, 10, 15].reduce(function (total, n) { return total + n; }, 100); // 130
+```
+
+**Analogi:** `reduce` seperti kasir yang menulis subtotal di notepad.
+- `total` = angka subtotal yang sedang tertulis.
+- `product` = barang yang sedang dipindai.
+- `0` = notepad kosong sebelum barang pertama dipindai.
+Kalau notepad tidak dikosongkan dulu, kasir malah menulis **object barang pertama** sebagai subtotal — tidak masuk akal.
+
+#### Return callback menentukan isi `total` berikutnya
+
+`reduce` **tidak otomatis menjumlahkan**. Tugasnya cuma dua:
+
+1. Memanggil callback dengan `(total, item)`.
+2. Menjadikan **nilai return** callback sebagai `total` di putaran berikutnya.
+
+Kalau ditulis sebagai loop biasa, kira-kira begini:
+
+```javascript
+let total = 0;
+for (const item of array) {
+  total = callback(total, item);
+}
+```
+
+Contoh dengan angka:
+
+```javascript
+const angka = [5, 10, 15];
+
+// total lama DIPAKAI
+angka.reduce(function (total, n) {
+  return total + n;
+}, 0); // 30
+
+// total lama DIBUANG
+angka.reduce(function (total, n) {
+  return n;
+}, 0); // 15 (nilai terakhir)
+```
+
+**Kenapa yang kedua hasilnya 15?**
+- Putaran 1: total `0`, return `5` → total jadi `5`.
+- Putaran 2: total `5`, return `10` → total jadi `10` (angka 5 hilang).
+- Putaran 3: total `10`, return `15` → total jadi `15`.
+
+Yang tersisa hanya nilai terakhir, karena setiap return **mengganti** total, bukan menambahinya.
+
+**Bahaya `return (total = ...)`:** tanda `=` adalah **assignment** (mengganti isi), bukan penjumlahan. `return (total = n)` sama artinya dengan:
+
+```javascript
+total = n;   // total lama ditimpa
+return total;
+```
+
+Supaya total lama ikut dihitung, gunakan `+`:
+
+```javascript
+return total + n;
+```
+
 **Penerapan di Stockify**
 - **TODO 6.1**: total seluruh stok.
 - **TODO 6.2**: total nilai inventaris (harga × stok, dijumlahkan).
@@ -2173,6 +2306,8 @@ console.log(totalQty); // 5
 - **Lupa nilai awal `0`.** Pada array of objects, accumulator akan berisi object pertama, sehingga hasilnya menjadi `"[object Object]12..."`.
 - Lupa `return` di callback, sehingga hasilnya `NaN` atau `undefined`.
 - Menjumlahkan object, bukan property-nya: `total + product` seharusnya `total + product.stock`.
+- Memakai `=` di dalam `return` (misalnya `return (total = ...)`). Ini **mengganti** total lama, sehingga hasil akhirnya hanya item terakhir.
+- Lupa mengembalikan hasil `reduce` dari function: `const hasil = ...;` tanpa `return hasil;` membuat function menghasilkan `undefined`.
 
 ---
 
@@ -2994,7 +3129,7 @@ Total Products = **8**, Total Stock = **203**, Low Stock = **4**. Angka-angka in
 - [x] Level 3 — Delete Products
 - [x] Level 4 — Edit Products
 - [x] Level 5 — Search and Filter
-- [ ] Level 6 — Dashboard Statistics
+- [x] Level 6 — Dashboard Statistics
 - [ ] Level 7 — localStorage
 - [ ] Bonus — Tutup modal dengan klik overlay & tombol Escape
 
@@ -3051,6 +3186,11 @@ Bagian ini berisi **kode asli Stockify yang sudah selesai dikerjakan**, beserta 
 | 5.2 | `updateResultInfo(count)` | ✅ Selesai |
 | 5.3 | Listener search & filter | ✅ Selesai |
 | 5.4 | Pemanggilan awal `applyFilters()` | ✅ Selesai |
+| 6.1 | `calculateTotalStock()` | ✅ Selesai |
+| 6.2 | `calculateInventoryValue()` | ✅ Selesai |
+| 6.3 | `countLowStock()` | ✅ Selesai |
+| 6.4 | `updateStats()` | ✅ Selesai |
+| 6.5 | `applyFilters()` + `updateStats()` setelah data berubah | ✅ Selesai |
 
 ---
 
@@ -4467,6 +4607,283 @@ applyFilters();
 **Catatan:** baris lama `renderProducts(products)` boleh dihapus atau dibiarkan sebagai komentar. Fungsinya sudah digantikan oleh `applyFilters()`.
 
 **Hasil tes:** saat program start, tabel berisi 8 baris, teks `"Showing 8 of 8 products"`, dan empty state tersembunyi. ✅
+
+---
+
+### TODO 6.1 — `calculateTotalStock()`
+
+**Lokasi:** `js/script.js`, bagian 10 (Level 6)
+
+**Tujuan:** mengembalikan jumlah seluruh stok dari semua produk.
+
+**Kode**
+```javascript
+function calculateTotalStock() {
+  // Tulis kode kamu di sini
+  const totalStok = products.reduce((total, item) => {
+    return total + item.stock;
+  }, 0);
+
+  return totalStok;
+}
+```
+
+**Cara kerja**
+1. `products.reduce(...)` memproses array produk satu per satu.
+2. `total` — accumulator, dimulai dari `0` (nilai awal di argumen kedua `reduce`).
+3. `item` — produk yang sedang diproses.
+4. `return total + item.stock` — menambahkan stok produk saat ini ke total sementara. Nilai ini menjadi `total` di putaran berikutnya.
+5. Setelah semua produk diproses, hasil terakhir disimpan di `totalStok`, lalu di-`return` oleh function.
+
+**Kenapa `0` penting di sini?**
+
+Karena item array berupa **object**, bukan angka. Tanpa nilai awal, `reduce` memakai object produk pertama sebagai `total`, sehingga `object + angka` menjadi penggabungan string:
+
+```
+"[object Object]34641812009..."
+```
+
+Dengan `0`, accumulator selalu angka sehingga penjumlahannya benar.
+
+**Hasil tes (simulasi)**
+
+| Yang dicek | Hasil |
+|---|---|
+| `calculateTotalStock()` | `203` ✅ |
+| Tipe hasil | `number` ✅ (bukan string) |
+| Tanpa nilai awal `0` | `"[object Object]34641812009..."` ❌ |
+
+**Learning Note:** user masih bingung membedakan dua parameter callback (`total` vs `item`) dan fungsi `0` di luar kurawal. Penjelasan lengkap ditambahkan di **README bagian 25** — termasuk trace 8 putaran dan contoh hasil jika `0` dihilangkan.
+
+---
+
+### TODO 6.2 — `calculateInventoryValue()`
+
+**Lokasi:** `js/script.js`, bagian 10 (Level 6)
+
+**Tujuan:** mengembalikan total nilai inventaris, yaitu jumlah dari `price × stock` setiap produk.
+
+**Kode**
+```javascript
+function calculateInventoryValue() {
+  // Tulis kode kamu di sini
+  const totalInventoryValue = products.reduce((total, item) => {
+    return (total += item.price * item.stock);
+  }, 0);
+
+  return totalInventoryValue;
+}
+```
+
+**Cara kerja**
+1. `products.reduce(...)` memproses setiap produk, dimulai dari `total = 0`.
+2. `item.price * item.stock` menghitung nilai satu produk (harga dikali stok).
+3. `total += ...` adalah singkatan dari `total = total + ...` — artinya **total lama dipakai**, lalu ditambah nilai produk saat ini.
+4. Nilai hasil penjumlahan di-return, sehingga menjadi `total` di putaran berikutnya.
+5. Setelah 8 produk, hasilnya disimpan di `totalInventoryValue` lalu di-`return` oleh function.
+
+**Kenapa `+=` benar, sedangkan `=` salah?**
+
+| Kode | Artinya | Akibat |
+|---|---|---|
+| `total = item.price * item.stock` | ganti total dengan nilai produk ini | total lama hilang, hasil akhir = produk terakhir |
+| `total += item.price * item.stock` | tambahkan nilai produk ini ke total lama | total terus bertambah, hasil akhir = jumlah semua |
+
+**Hasil tes (simulasi)**
+
+| Percobaan | Hasil |
+|---|---|
+| Versi awal (tanpa `return` function) | `undefined` |
+| Versi `return (total = ...)` | `21.150.000` (nilai Monitor saja) |
+| Versi final `return (total += ...)` | **`48.860.000`** ✅ |
+
+**Rincian nilai per produk**
+
+| Produk | `price × stock` |
+|---|---|
+| Mechanical Keyboard | 5.400.000 |
+| Wireless Mouse | 5.100.000 |
+| USB-C Hub 7-in-1 | 1.650.000 |
+| Ergonomic Office Chair | 7.400.000 |
+| Aluminium Laptop Stand | 3.960.000 |
+| A5 Dotted Notebook | 4.200.000 |
+| Gel Pen Set (12 pcs) | 0 |
+| 27-inch LED Monitor | 21.150.000 |
+| **Total** | **48.860.000** |
+
+**Catatan gaya (opsional):** `return total + item.price * item.stock;` juga menghasilkan nilai yang sama. `reduce` sudah otomatis menjadikan nilai return sebagai `total` berikutnya, jadi `+=` sebenarnya tidak wajib — tetapi tidak salah.
+
+**Learning Note — jawaban pertanyaan pemahaman (2026-12-04)**
+
+Pertanyaan: apa bedanya `total = ...` dengan `total += ...`?
+
+Inti jawaban user yang **benar**: `+=` berarti "jumlah dan simpan" — nilai barunya dihitung dari total lama.
+
+Koreksi bagian yang keliru:
+- `total = ...` **tidak mengganti elemen array**. Yang diganti adalah nilai **accumulator** (`total`). Array `products` tetap utuh; `reduce` tidak mengubah array aslinya.
+- Istilah "mendeklarasikan ulang" kurang tepat. Deklarasi variabel hanya terjadi sekali (`let`/`const`); tanda `=` di sini adalah **meng-assign ulang** (reassign).
+- `+=` juga tetap meng-assign ulang. Bedanya, nilai barunya dihitung dari nilai lama: `total = total + ...`. Accumulator tetap menyimpan **satu angka**, bukan riwayat semua angka.
+
+---
+
+### TODO 6.3 — `countLowStock()`
+
+**Lokasi:** `js/script.js`, bagian 10 (Level 6)
+
+**Tujuan:** mengembalikan jumlah produk yang stoknya rendah (`stock <= LOW_STOCK_LIMIT`, termasuk stok 0).
+
+**Kode**
+```javascript
+function countLowStock() {
+  // Tulis kode kamu di sini
+  const lowStockItem = products.filter(
+    (item) => item.stock <= LOW_STOCK_LIMIT || item.stock === 0,
+  );
+
+  return lowStockItem.length;
+}
+```
+
+**Cara kerja**
+1. `products.filter(...)` menyaring produk yang lolos syarat.
+2. `item.stock <= LOW_STOCK_LIMIT` — stok 10 atau kurang dianggap low stock.
+3. `item.stock === 0` — sebenarnya **berlebihan**, karena `0 <= 10` sudah bernilai `true`. Tidak salah, hanya tidak perlu.
+4. `filter` menghasilkan **array baru** berisi produk yang lolos.
+5. `.length` menghitung jumlah isi array tersebut, lalu di-`return`.
+
+**Catatan:** `|| item.stock === 0` boleh dihapus tanpa mengubah hasil. Kode yang lebih ringkas:
+
+```javascript
+const lowStockItem = products.filter(function (item) {
+  return item.stock <= LOW_STOCK_LIMIT;
+});
+```
+
+**Hasil tes (simulasi)**
+
+| Yang dicek | Hasil |
+|---|---|
+| `countLowStock()` | `4` ✅ |
+| Produk yang dihitung | USB-C Hub (6), Office Chair (4), Gel Pen Set (0), LED Monitor (9) ✅ |
+| `products.length` setelah filter | tetap `8` ✅ (array asli tidak berubah) |
+
+---
+
+### TODO 6.4 — `updateStats()`
+
+**Lokasi:** `js/script.js`, bagian 10 (Level 6)
+
+**Tujuan:** menampilkan empat angka statistik ke kartu dashboard.
+
+**Kode**
+```javascript
+function updateStats() {
+  // Tulis kode kamu di sini
+  totalProductsElement.textContent = products.length;
+  totalStockElement.textContent = calculateTotalStock();
+  lowStockCountElement.textContent = countLowStock();
+  inventoryValueElement.textContent = formatCurrency(calculateInventoryValue());
+}
+```
+
+**Cara kerja**
+1. `totalProductsElement.textContent = products.length` — jumlah produk (8).
+2. `totalStockElement.textContent = calculateTotalStock()` — total stok (203).
+3. `lowStockCountElement.textContent = countLowStock()` — jumlah low stock (4).
+4. `inventoryValueElement.textContent = formatCurrency(calculateInventoryValue())` — total nilai inventaris, diformat jadi rupiah.
+5. `textContent` dipakai (bukan `innerHTML`) karena isinya teks/angka biasa, bukan HTML.
+
+**Kenapa hanya Inventory Value yang memakai `formatCurrency()`?**
+
+Karena nilainya **uang** (harga × stok). `formatCurrency()` menambahkan `"Rp"` dan pemisah ribuan, sehingga hasilnya `"Rp 48.860.000"` — bukan `48860000`.
+
+Tiga kartu lainnya adalah **jumlah barang** (8 produk, 203 stok, 4 produk low stock). Kalau diberi `"Rp"`, justru salah: jumlah produk bukan uang.
+
+**Hasil tes (simulasi)**
+
+| Elemen | Isi |
+|---|---|
+| `#total-products` | `8` ✅ |
+| `#total-stock` | `203` ✅ |
+| `#low-stock-count` | `4` ✅ |
+| `#inventory-value` | `"Rp 48.860.000"` ✅ |
+
+**Learning Note — jawaban pertanyaan pemahaman (2026-12-04)**
+
+Pertanyaan: kenapa `inventoryValueElement` memakai `formatCurrency()`, sedangkan tiga kartu lain tidak?
+
+Jawaban user **benar**: Inventory Value adalah total nilai/harga, jadi tanpa `formatCurrency()` isinya hanya angka tanpa `"Rp"`. Tiga kartu lain berisi jumlah barang, bukan uang.
+
+---
+
+### TODO 6.5 — `applyFilters()` dan `updateStats()` setelah data berubah
+
+**Lokasi:** `js/script.js`, di `addProduct`, `deleteProduct`, `updateProduct`, dan bagian 13 (Program Start)
+
+**Tujuan:** setiap kali data berubah, tabel dan kartu statistik ikut diperbarui **tanpa kehilangan pencarian/filter yang sedang aktif**.
+
+**Kode**
+```javascript
+// addProduct
+products.push(newObject);
+applyFilters();
+updateStats();
+
+// deleteProduct
+products = products.filter((p) => p.id !== productId);
+applyFilters();
+updateStats();
+
+// updateProduct
+products = products.map(...);
+applyFilters();
+updateStats();
+
+// Program Start
+applyFilters();
+updateStats();
+```
+
+**Kenapa `renderProducts(products)` diganti `applyFilters()`?**
+
+`renderProducts(productList)` hanya menggambar **array yang dikirim**. Dia tidak tahu apa-apa soal kata kunci pencarian atau kategori yang dipilih.
+
+Kalau setelah delete kita memanggil `renderProducts(products)`, yang digambar adalah **seluruh produk** — padahal kotak pencarian masih berisi `"mouse"`. Hasilnya, filter terlihat "hilang" sampai pengguna mengetik ulang.
+
+`applyFilters()` melakukan tiga hal sekaligus:
+
+1. membaca `searchInput.value` dan `categoryFilter.value`,
+2. menyaring `products` menjadi `hasil`,
+3. memanggil `renderProducts(hasil)` dan `updateResultInfo(hasil.length)`.
+
+Jadi `applyFilters()` adalah versi tampilan yang **selalu menghormati filter aktif**.
+
+**Kenapa `updateStats()` juga dipanggil?**
+
+Kartu statistik dihitung dari `products`. Kalau produk ditambah, dihapus, atau diedit tetapi `updateStats()` tidak dipanggil, angkanya tetap angka lama. Memanggilnya setelah data berubah menjaga kartu tetap sinkron.
+
+**Contoh skenario (simulasi)**
+
+Pencarian `"mouse"` aktif, lalu Mechanical Keyboard dihapus:
+
+| Yang dicek | Sebelum hapus | Sesudah hapus |
+|---|---|---|
+| Baris tabel | 1 (Wireless Mouse) | 1 (Wireless Mouse) ✅ filter tetap |
+| Teks hasil | `"Showing 1 of 8 products"` | `"Showing 1 of 7 products"` ✅ |
+| Total Products | 8 | 7 ✅ |
+| Total Stock | 203 | 191 ✅ |
+| Low Stock | 4 | 4 ✅ |
+| Inventory Value | `"Rp 48.860.000"` | `"Rp 43.460.000"` ✅ |
+
+Kalau tetap memakai `renderProducts(products)`, tabel akan menampilkan **7 produk** (semua), sedangkan teks hasil masih `"Showing 1 of 8 products"` — tidak sinkron.
+
+**Learning Note — jawaban pertanyaan pemahaman (2026-12-04)**
+
+Pertanyaan: kalau sedang mencari `"mouse"` lalu menghapus produk lain, apa yang terjadi jika tetap memakai `renderProducts(products)`?
+
+Inti jawaban user **benar**: tampilan tidak akan mengikuti filter, karena `renderProducts` tidak menjalankan `applyFilters`.
+
+Penjelasan lebih tepat: `renderProducts` tetap menggambar, tetapi yang digambar adalah **semua** `products` karena itulah array yang dikirim. Filter hanya ada di dalam `applyFilters()`. Selain itu `updateResultInfo` tidak dipanggil, sehingga teks jumlah hasil juga tidak ikut berubah.
 
 ---
 

@@ -19,7 +19,7 @@
    [x] Level 3 — Delete Products
    [x] Level 4 — Edit Products
    [x] Level 5 — Search and Filter
-   [ ] Level 6 — Dashboard Statistics
+   [x] Level 6 — Dashboard Statistics
    [ ] Level 7 — localStorage
 
    Daftar isi file:
@@ -473,7 +473,11 @@ function addProduct(productData) {
     stock: productData.stock,
   };
   products.push(newObject);
-  renderProducts(products);
+  // renderProducts(products);
+  applyFilters();
+  updateStats();
+  // applyFilters() dipakai (bukan renderProducts) agar filter/pencarian
+  // yang aktif tetap diterapkan; updateStats() memperbarui kartu statistik.
   showToast("Product added successfully");
 }
 
@@ -625,7 +629,11 @@ function closeDeleteConfirm() {
 function deleteProduct(productId) {
   // Tulis kode kamu di sini
   products = products.filter((p) => p.id !== productId);
-  renderProducts(products);
+  // renderProducts(products);
+  applyFilters();
+  updateStats();
+  // applyFilters() dipakai (bukan renderProducts) agar filter/pencarian
+  // yang aktif tetap diterapkan; updateStats() memperbarui kartu statistik.
   showToast(`Product deleted`);
 }
 
@@ -703,7 +711,11 @@ function updateProduct(productId, productData) {
     }
   });
 
-  renderProducts(products);
+  // renderProducts(products);
+  applyFilters();
+  updateStats();
+  // applyFilters() dipakai (bukan renderProducts) agar filter/pencarian
+  // yang aktif tetap diterapkan; updateStats() memperbarui kartu statistik.
 
   showToast("Product updated");
 
@@ -819,6 +831,11 @@ function updateResultInfo(count) {
 // - Pelajari dulu reduce() di README sebelum mengerjakan ini.
 function calculateTotalStock() {
   // Tulis kode kamu di sini
+  const totalStok = products.reduce((total, item) => {
+    return total + item.stock;
+  }, 0);
+
+  return totalStok;
 }
 
 // ----------------------------------------------------------
@@ -830,6 +847,12 @@ function calculateTotalStock() {
 // - Mirip TODO 6.1, tetapi yang ditambahkan adalah price * stock.
 function calculateInventoryValue() {
   // Tulis kode kamu di sini
+  const totalInventoryValue = products.reduce((total, item) => {
+    return total + item.price * item.stock;
+    // return (total += item.price * item.stock); // Sama saja hasilnya dengn di atas
+  }, 0);
+
+  return totalInventoryValue;
 }
 
 // ----------------------------------------------------------
@@ -843,6 +866,11 @@ function calculateInventoryValue() {
 // - filter() menghasilkan array. Berapa jumlah isinya? Gunakan .length
 function countLowStock() {
   // Tulis kode kamu di sini
+  const lowStockItem = products.filter(
+    (item) => item.stock <= LOW_STOCK_LIMIT || item.stock === 0,
+  );
+
+  return lowStockItem.length;
 }
 
 // ----------------------------------------------------------
@@ -860,6 +888,10 @@ function countLowStock() {
 //   saat program mulai, setelah add, delete, dan update.
 function updateStats() {
   // Tulis kode kamu di sini
+  totalProductsElement.textContent = products.length;
+  totalStockElement.textContent = calculateTotalStock();
+  lowStockCountElement.textContent = countLowStock();
+  inventoryValueElement.textContent = formatCurrency(calculateInventoryValue());
 }
 
 /* ==========================================================
@@ -970,3 +1002,4 @@ categoryFilter.addEventListener("change", applyFilters);
 applyFilters(); // pake ini biar teks jumlah ikut terisi kata AI
 
 // TODO 6.5 (Level 6): panggil updateStats().
+updateStats();
