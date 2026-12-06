@@ -7,6 +7,8 @@
 
 ## Daftar Isi
 
+- [Cara membaca README ini](#cara-membaca-readme-ini)
+- [Screenshot](#screenshot)
 - [A. Project Overview](#a-project-overview)
 - [B. How to Run](#b-how-to-run)
 - [C. Project Structure](#c-project-structure)
@@ -15,6 +17,31 @@
 - [F. TODO Learning Guide](#f-todo-learning-guide)
 - [G. Documentation Maintenance](#g-documentation-maintenance)
 - [H. Implementation Notes](#h-implementation-notes)
+
+---
+
+## Cara membaca README ini
+
+| Kebutuhan | Bagian |
+|---|---|
+| Belajar konsep JavaScript dari dasar | **D. JavaScript Learning Materials** |
+| Memahami alur aplikasi dan urutan function | **E. Understanding the Application Flow** |
+| Melihat target, materi, dan hasil tiap level | **F. TODO Learning Guide** |
+| Membaca kode asli + penjelasan langkah demi langkah | **H. Implementation Notes** |
+
+---
+
+## Screenshot
+
+![Dashboard Stockify](assets/screenshot-dashboard.png)
+
+**Modal Add Product**
+
+![Modal Add Product](assets/screenshot-add-product.png)
+
+**Pencarian & filter**
+
+![Pencarian produk](assets/screenshot-search.png)
 
 ---
 
@@ -50,9 +77,9 @@
 | 8 | Total products statistics | ✅ Selesai (Level 6) |
 | 9 | Total stock statistics | ✅ Selesai (Level 6) |
 | 10 | Low stock indicator | ✅ Selesai (Level 6) |
-| 11 | Data tersimpan setelah refresh | ⏳ Level 7 |
+| 11 | Data tersimpan setelah refresh | ✅ Selesai (Level 7) |
 
-> Status saat ini: **Level 1 (Display Products), Level 2 (Add Products), Level 3 (Delete Products), Level 4 (Edit Products), Level 5 (Search & Filter), dan Level 6 (Dashboard Statistics) selesai.** Produk bisa ditambah, dihapus, diedit, dicari, dan difilter; kartu statistik ikut berubah setiap kali data berubah. Yang tersisa: localStorage (Level 7).
+> Status saat ini: **Level 1–7 selesai.** Produk bisa ditambah, dihapus, diedit, dicari, dan difilter; kartu statistik ikut berubah; data tetap tersimpan setelah refresh berkat localStorage. Berikutnya: refactoring & finalisasi.
 
 ---
 
@@ -68,7 +95,7 @@
 
 ### Cara 2: Buka langsung
 
-Klik dua kali `index.html` untuk membukanya di browser. Cara ini cukup untuk Level 1–6. Live Server tetap lebih nyaman karena halaman reload otomatis.
+Klik dua kali `index.html` untuk membukanya di browser. Cara ini cukup untuk semua level, tetapi Live Server tetap lebih nyaman karena halaman reload otomatis.
 
 ### Membuka Console (wajib selama belajar)
 
@@ -90,6 +117,26 @@ ReferenceError: document is not defined
 **Kenapa?** `document` (beserta `querySelector`, `addEventListener`, `localStorage`, dan sebagainya) adalah object yang **disediakan oleh browser**. Node.js menjalankan JavaScript tanpa browser dan tanpa halaman HTML, jadi `document` memang tidak ada. Error-nya muncul di baris `querySelector` pertama karena itu baris pertama yang memakai `document`. Setelah error, program berhenti, sehingga kode di bawahnya tidak dijalankan.
 
 **Solusi:** selalu jalankan lewat browser (Live Server), lalu lihat hasilnya di Console browser.
+
+### Mengembalikan data dummy setelah dihapus
+
+Kalau semua produk dihapus, data kosong itu **memang tersimpan** dan tetap kosong setelah refresh. Ini perilaku yang benar: array kosong `[]` adalah data yang valid, bukan "belum ada data".
+
+Untuk mengembalikan 8 produk dummy:
+
+**Cara 1 (DevTools):**
+1. Tekan **F12** → tab **Application**.
+2. Buka **Local Storage** → pilih origin project (misalnya `http://127.0.0.1:5500`).
+3. Hapus key `stockify-products`.
+4. Refresh halaman.
+
+**Cara 2 (Console):**
+```javascript
+localStorage.removeItem("stockify-products");
+location.reload();
+```
+
+Setelah key dihapus, `loadProducts()` mendapat `null`, sehingga `products` tetap berisi dummy. `refreshUI()` kemudian menyimpan dummy itu kembali ke localStorage.
 
 ---
 
@@ -144,17 +191,17 @@ Jadi **JavaScript tidak perlu mengubah style secara langsung**. Cukup menambah a
 
 ### `js/script.js`
 
-Kerangka yang sudah berisi:
+Sudah berisi implementasi lengkap:
 
 1. **Dummy data** `products` (8 produk) dan konstanta `LOW_STOCK_LIMIT`, `STORAGE_KEY`.
 2. **State**: `productIdToDelete`, `editingProductId`.
 3. **DOM selectors**: semua elemen sudah diambil dengan `querySelector`.
 4. **Helper siap pakai**: `formatCurrency()` dan `showToast()` (penjelasannya ada di [D.31](#31-helper-siap-pakai)).
-5. **Function kosong** berisi TODO dan CLUE untuk Level 1–7.
+5. **Function untuk Level 1–7** dengan komentar singkat. Penjelasan alur lengkap ada di [E. Peta kode](#peta-kode-scriptjs-setelah-rapi); riwayat kode asli tiap TODO ada di bagian H.
 
 ### `assets/`
 
-Tempat file gambar atau ikon. Saat ini berisi `logo.svg`, yang dipakai di sidebar dan sebagai favicon.
+Tempat file gambar atau ikon. Saat ini berisi `logo.svg` (dipakai di sidebar dan favicon) serta tiga screenshot untuk README: `screenshot-dashboard.png`, `screenshot-add-product.png`, dan `screenshot-search.png`.
 
 ---
 
@@ -2327,6 +2374,28 @@ Saat ini, semua data Stockify hanya ada di variabel JavaScript (memori). Begitu 
 - Data hanya ada di browser dan komputer itu saja. Pengguna lain tidak bisa melihatnya.
 - Data tetap ada sampai dihapus (oleh kode atau oleh pengguna).
 
+**Apakah localStorage itu seperti object?**
+
+Secara pemakaian, mirip object: punya **key** (nama) dan **value** (isi). Bayangan bentuknya:
+
+```javascript
+{
+  "stockify-products": "[{\"id\":1,\"name\":\"Mechanical Keyboard\",...}]",
+  "username": "Budi"
+}
+```
+
+Tetapi ada perbedaan penting:
+
+| Object JavaScript biasa | localStorage |
+|---|---|
+| Value boleh angka, array, object, function | Value **hanya string** |
+| Bisa bersarang (`user.address.city`) | Tidak bisa bersarang; semua disimpan sebagai teks |
+| Hilang saat halaman di-refresh | Tetap ada sampai dihapus |
+| Hanya hidup di memori | Disimpan oleh browser |
+
+Karena value harus string, array/object perlu diubah dulu dengan `JSON.stringify()`.
+
 **Syntax**
 ```javascript
 localStorage.setItem("key", "value");    // menyimpan
@@ -2397,6 +2466,24 @@ console.log(typeof text); // "string"
 3. `typeof` memastikan hasilnya string, sehingga siap disimpan ke localStorage.
 
 **JSON** (JavaScript Object Notation) adalah format teks standar untuk bertukar data. Format ini juga akan dipakai nanti saat Stockify terhubung dengan backend PHP.
+
+#### Apa itu JSON?
+
+JSON = **JavaScript Object Notation**, yaitu **format teks** untuk menuliskan data berbentuk object/array. JSON bukan object dan bukan array — dia **string** dengan aturan penulisan tertentu.
+
+```javascript
+const produk = { id: 1, name: "Mouse" };   // object JavaScript
+const teks = JSON.stringify(produk);       // '{"id":1,"name":"Mouse"}' (string JSON)
+```
+
+| JavaScript object | JSON (string) |
+|---|---|
+| `{ id: 1, name: "Mouse" }` | `'{"id":1,"name":"Mouse"}'` |
+| Key boleh tanpa tanda kutip | Key **wajib** pakai tanda kutip ganda |
+| Boleh berisi function/undefined | Tidak boleh; hanya teks, angka, boolean, null, array, object |
+| Bisa langsung diakses `produk.name` | Harus di-`JSON.parse()` dulu |
+
+Kenapa perlu? Karena localStorage (dan nanti server/API) hanya bisa menerima/mengirim **teks**. JSON adalah cara mengubah struktur data menjadi teks tanpa kehilangan informasinya.
 
 **Penerapan di Stockify**
 **TODO 7.1**: `JSON.stringify(products)` sebelum `localStorage.setItem(...)`.
@@ -2725,6 +2812,120 @@ function showToast(message) {
 
 ---
 
+### 32. Method Array: Mengubah vs Membuat Baru
+
+**Pengertian**
+Method array tidak semuanya memperlakukan array asli dengan cara yang sama. Ada empat kelompok:
+
+| Kelompok | Cara kerja | Contoh |
+|---|---|---|
+| **1. Mengubah array asli** (mutating) | menulis langsung ke array yang ada | `push`, `pop`, `shift`, `unshift`, `splice`, `sort`, `reverse`, `fill` |
+| **2. Membuat array baru** (non-mutating) | menyalin lalu mengubah salinannya | `map`, `filter`, `slice`, `concat`, `flat` |
+| **3. Mengembalikan nilai lain** | menjawab pertanyaan, array tetap | `find`, `findIndex`, `some`, `every`, `includes`, `indexOf`, `reduce`, `join` |
+| **4. Tidak mengembalikan nilai berguna** | hanya menjalankan aksi per item | `forEach` |
+
+**Contoh: kelompok 2 vs kelompok 1**
+```javascript
+const numbers = [3, 1, 2];
+
+// kelompok 2: membuat array baru
+const doubled = numbers.map(function (n) { return n * 2; });
+console.log(numbers);  // [3, 1, 2]  ← tidak berubah
+console.log(doubled);  // [6, 2, 4]  ← array baru
+
+// kelompok 1: mengubah array asli
+numbers.sort();
+console.log(numbers);  // [1, 2, 3]  ← array asli ikut berubah
+```
+
+**Jebakan penting: "mengubah array asli" ≠ "tidak punya nilai return"**
+
+Dua pertanyaan ini berbeda:
+
+| Pertanyaan | Contoh |
+|---|---|
+| Apakah array asli berubah? | `sort` → ya, `filter` → tidak |
+| Apakah method menghasilkan nilai? | `push` → ya (panjang baru), `forEach` → tidak (`undefined`) |
+
+```javascript
+const numbers = [1, 2];
+
+const panjangBaru = numbers.push(3);  // array BERUBAH, return = 3
+console.log(numbers);                 // [1, 2, 3]
+console.log(panjangBaru);             // 3 (bukan array!)
+
+const sorted = numbers.sort();        // array BERUBAH
+console.log(sorted === numbers);      // true — dua nama untuk array YANG SAMA
+```
+
+Jadi `sort()` mengubah array asli **dan** mengembalikan array (yang sama). Kalau mau mengurutkan tanpa mengubah aslinya, pakai salinan: `[...numbers].sort()`.
+
+#### Kenapa `sort()` dianggap berbahaya?
+
+`sort()` mengubah array asli **dan** mengembalikan **array yang sama**, bukan salinan.
+
+```javascript
+const numbers = [3, 1, 2];
+const hasil = numbers.sort();
+
+console.log(hasil === numbers);  // true — dua nama untuk array yang sama
+console.log(numbers);            // [1, 2, 3] — urutan asli hilang
+```
+
+Artinya `hasil` **bukan cadangan**. Kalau `hasil` diubah, `numbers` ikut berubah. Dan urutan asli `[3, 1, 2]` sudah tidak bisa dikembalikan.
+
+**Kenapa disebut berbahaya?** Karena biasanya **tidak menimbulkan error**. Aplikasi tetap jalan, tapi data asli berubah diam-diam. Bug seperti ini susah dilacak karena tidak ada pesan merah di Console.
+
+Kalau butuh versi terurut tanpa mengubah aslinya:
+
+```javascript
+const hasil = [...numbers].sort();      // spread → salinan dulu
+const hasil2 = numbers.slice().sort();  // slice → salinan dulu
+// atau di browser modern:
+const hasil3 = numbers.toSorted();      // langsung salinan
+```
+
+**Analogi**
+- **Kelompok 1** = menulis coretan langsung di buku tulis. Bukunya berubah.
+- **Kelompok 2** = memfotokopi halaman, lalu mencoret di fotokopi. Buku asli aman, tapi fotokopinya harus disimpan.
+- **Kelompok 3** = membaca buku lalu menjawab pertanyaan. Buku tidak berubah.
+- **Kelompok 4** = berkeliling kelas melakukan sesuatu untuk setiap siswa, tanpa membawa hasil.
+
+**Penerapan di Stockify**
+
+| Method | Dipakai di | Alasan |
+|---|---|---|
+| `push` | `addProduct` | menambah produk di akhir; memang ingin mengubah `products` |
+| `filter` | `deleteProduct` | butuh array baru tanpa produk terpilih |
+| `find` | `openDeleteConfirm` | butuh satu object produk |
+| `map` | `renderProducts` | mengubah array produk menjadi array string HTML |
+| `forEach` | `renderProducts`, `setupActionButtons` | menjalankan aksi untuk tiap item, hasilnya tidak dipakai |
+| `sort` | (belum dipakai) | kalau nanti dipakai, ingat array asli ikut terurut |
+| `reduce` | Level 6 | menghasilkan satu angka (total) |
+
+#### 📌 Learning Note: cek pemahaman method array
+
+**Pertanyaan:** dari `map`, `splice`, `find` — mana yang mengubah array asli, mana yang membuat array baru, mana yang mengembalikan satu object?
+
+**Jawaban user:** `splice` mengubah array asli, `find` mengembalikan satu object, `map` membuat array baru. **Benar semua.**
+
+**Ringkasan:**
+
+| Method | Kelompok | Contoh hasil |
+|---|---|---|
+| `splice` | mengubah array asli | array asli terpotong, return array item yang dibuang |
+| `map` | membuat array baru | `[1,2].map(n => n*2)` → `[2,4]` |
+| `find` | mengembalikan satu item | `{ id: 2, ... }` atau `undefined` |
+
+**Kesalahan umum**
+- Mengira `filter`/`map` mengubah array asli, lalu bingung kenapa data tidak berubah.
+- Mengira `sort`/`reverse` aman, padahal data asli ikut berubah.
+- Menyimpan hasil `forEach` atau `push` dengan harapan mendapat array.
+- Mengira `const` membuat array tidak bisa diubah. `const arr = [1]; arr.push(2);` tetap boleh — yang dilarang hanya `arr = [...]`.
+- Tertukar `slice` (memotong **salinan**, array asli aman) dengan `splice` (memotong **array asli**).
+
+---
+
 ## E. Understanding the Application Flow
 
 ### Prinsip utama: data adalah sumber kebenaran
@@ -2892,135 +3093,133 @@ render & stats
 Setiap data berubah ──▶ saveProducts() ──▶ setItem(STORAGE_KEY, JSON.stringify(products))
 ```
 
-### Gambaran akhir: satu fungsi "refresh"
+### Gambaran akhir: satu function "refresh"
 
-Setelah Level 7, setiap kali data berubah, langkahnya akan selalu sama:
+Setelah Level 7, setiap kali data berubah, langkahnya selalu sama:
 
 ```
 ubah products → simpan (saveProducts) → tampilkan (applyFilters) → hitung (updateStats)
 ```
 
-Saat langkah yang sama muncul di banyak tempat, itu tanda kode bisa dirapikan. Kita akan membahasnya di tahap refactoring setelah Level 7.
+Karena urutan ini berulang di `addProduct`, `deleteProduct`, dan `updateProduct`, pada tahap refactoring langkah tersebut dibungkus menjadi satu function bernama `refreshUI()`. Detailnya ada di [Refactoring: `refreshUI()`](#refactoring-refreshui).
 
----
+Pada tahap yang sama, komentar panduan di `script.js` dihapus dan diringkas; penjelasan lengkapnya dipindahkan ke README bagian ini.
 
-### 32. Method Array: Mengubah vs Membuat Baru
+### Peta kode `script.js` (setelah rapi)
 
-**Pengertian**
-Method array tidak semuanya memperlakukan array asli dengan cara yang sama. Ada empat kelompok:
+Komentar di `script.js` sengaja dibuat singkat supaya file enak dibaca. Detailnya ada di tabel ini.
 
-| Kelompok | Cara kerja | Contoh |
+| Bagian | Isi utama | Tanggung jawab |
 |---|---|---|
-| **1. Mengubah array asli** (mutating) | menulis langsung ke array yang ada | `push`, `pop`, `shift`, `unshift`, `splice`, `sort`, `reverse`, `fill` |
-| **2. Membuat array baru** (non-mutating) | menyalin lalu mengubah salinannya | `map`, `filter`, `slice`, `concat`, `flat` |
-| **3. Mengembalikan nilai lain** | menjawab pertanyaan, array tetap | `find`, `findIndex`, `some`, `every`, `includes`, `indexOf`, `reduce`, `join` |
-| **4. Tidak mengembalikan nilai berguna** | hanya menjalankan aksi per item | `forEach` |
+| 1. Data & konstanta | `products`, `LOW_STOCK_LIMIT`, `STORAGE_KEY` | Sumber data dan pengaturan tetap |
+| 2. State | `productIdToDelete`, `editingProductId` | Mengingat dialog hapus & mode form |
+| 3. DOM selectors | semua `querySelector` | Ambil elemen sekali, pakai berkali-kali |
+| 4. Helper | `formatCurrency()`, `showToast()` | Tugas kecil yang dipakai di banyak tempat |
+| 5. Tampilan produk | `getStockStatus()`, `renderProducts()` | Mengubah data menjadi baris tabel |
+| 6. Tambah produk | `openProductModal()`, `getFormData()`, `validateProduct()`, `addProduct()`, `handleFormSubmit()` | Alur form Add |
+| 7. Hapus produk | `setupActionButtons()`, `openDeleteConfirm()`, `deleteProduct()` | Tombol baris & dialog hapus |
+| 8. Edit produk | `openEditModal()`, `updateProduct()` | Isi form dari data lama, lalu simpan |
+| 9. Cari & filter | `applyFilters()`, `updateResultInfo()` | Menyaring data dan menampilkan jumlah hasil |
+| 10. Statistik | `calculateTotalStock()`, `calculateInventoryValue()`, `countLowStock()`, `updateStats()` | Menghitung ringkasan dashboard |
+| 11. localStorage | `saveProducts()`, `loadProducts()` | Menyimpan & memuat data |
+| 12. Refresh UI | `refreshUI()` | Membungkus simpan + render + statistik |
+| 13. Event listeners | `addEventListener` | Menghubungkan aksi user ke function |
+| 14. Program start | `loadProducts()`, `refreshUI()` | Urutan saat halaman pertama dibuka |
 
-**Contoh: kelompok 2 vs kelompok 1**
-```javascript
-const numbers = [3, 1, 2];
+### Urutan yang wajib diingat
 
-// kelompok 2: membuat array baru
-const doubled = numbers.map(function (n) { return n * 2; });
-console.log(numbers);  // [3, 1, 2]  ← tidak berubah
-console.log(doubled);  // [6, 2, 4]  ← array baru
+**Saat halaman dibuka (hanya sekali):**
 
-// kelompok 1: mengubah array asli
-numbers.sort();
-console.log(numbers);  // [1, 2, 3]  ← array asli ikut berubah
+```
+loadProducts()  →  refreshUI()
+                     ├─ saveProducts()
+                     ├─ applyFilters()
+                     └─ updateStats()
 ```
 
-**Jebakan penting: "mengubah array asli" ≠ "tidak punya nilai return"**
+`loadProducts()` harus paling awal. Kalau ditaruh setelah `applyFilters()`, tabel terlanjur digambar dengan dummy data dan tidak digambar ulang.
 
-Dua pertanyaan ini berbeda:
+**Setiap data berubah (add / delete / update):**
 
-| Pertanyaan | Contoh |
-|---|---|
-| Apakah array asli berubah? | `sort` → ya, `filter` → tidak |
-| Apakah method menghasilkan nilai? | `push` → ya (panjang baru), `forEach` → tidak (`undefined`) |
-
-```javascript
-const numbers = [1, 2];
-
-const panjangBaru = numbers.push(3);  // array BERUBAH, return = 3
-console.log(numbers);                 // [1, 2, 3]
-console.log(panjangBaru);             // 3 (bukan array!)
-
-const sorted = numbers.sort();        // array BERUBAH
-console.log(sorted === numbers);      // true — dua nama untuk array YANG SAMA
+```
+ubah products  →  refreshUI()
+                     ├─ saveProducts()
+                     ├─ applyFilters()
+                     └─ updateStats()
 ```
 
-Jadi `sort()` mengubah array asli **dan** mengembalikan array (yang sama). Kalau mau mengurutkan tanpa mengubah aslinya, pakai salinan: `[...numbers].sort()`.
+- `refreshUI()` dipanggil **setelah** `products` diubah. Kalau dipanggil sebelum `push`/`filter`/`map`, yang tersimpan masih data lama.
+- Di dalamnya: `saveProducts()` menyimpan data terbaru, `applyFilters()` menggambar ulang tabel sesuai pencarian/filter aktif, dan `updateStats()` memperbarui kartu statistik.
+- `applyFilters()` (bukan `renderProducts(products)`) dipakai supaya pencarian/filter yang sedang aktif tetap diterapkan.
 
-#### Kenapa `sort()` dianggap berbahaya?
+**Saat user berinteraksi:**
 
-`sort()` mengubah array asli **dan** mengembalikan **array yang sama**, bukan salinan.
-
-```javascript
-const numbers = [3, 1, 2];
-const hasil = numbers.sort();
-
-console.log(hasil === numbers);  // true — dua nama untuk array yang sama
-console.log(numbers);            // [1, 2, 3] — urutan asli hilang
-```
-
-Artinya `hasil` **bukan cadangan**. Kalau `hasil` diubah, `numbers` ikut berubah. Dan urutan asli `[3, 1, 2]` sudah tidak bisa dikembalikan.
-
-**Kenapa disebut berbahaya?** Karena biasanya **tidak menimbulkan error**. Aplikasi tetap jalan, tapi data asli berubah diam-diam. Bug seperti ini susah dilacak karena tidak ada pesan merah di Console.
-
-Kalau butuh versi terurut tanpa mengubah aslinya:
-
-```javascript
-const hasil = [...numbers].sort();      // spread → salinan dulu
-const hasil2 = numbers.slice().sort();  // slice → salinan dulu
-// atau di browser modern:
-const hasil3 = numbers.toSorted();      // langsung salinan
-```
-
-**Analogi**
-- **Kelompok 1** = menulis coretan langsung di buku tulis. Bukunya berubah.
-- **Kelompok 2** = memfotokopi halaman, lalu mencoret di fotokopi. Buku asli aman, tapi fotokopinya harus disimpan.
-- **Kelompok 3** = membaca buku lalu menjawab pertanyaan. Buku tidak berubah.
-- **Kelompok 4** = berkeliling kelas melakukan sesuatu untuk setiap siswa, tanpa membawa hasil.
-
-**Penerapan di Stockify**
-
-| Method | Dipakai di | Alasan |
+| Aksi user | Event | Function yang jalan |
 |---|---|---|
-| `push` | `addProduct` | menambah produk di akhir; memang ingin mengubah `products` |
-| `filter` | `deleteProduct` | butuh array baru tanpa produk terpilih |
-| `find` | `openDeleteConfirm` | butuh satu object produk |
-| `map` | `renderProducts` | mengubah array produk menjadi array string HTML |
-| `forEach` | `renderProducts`, `setupActionButtons` | menjalankan aksi untuk tiap item, hasilnya tidak dipakai |
-| `sort` | (belum dipakai) | kalau nanti dipakai, ingat array asli ikut terurut |
-| `reduce` | Level 6 | menghasilkan satu angka (total) |
+| Klik "Add Product" | `click` | `openProductModal()` |
+| Submit form | `submit` | `handleFormSubmit()` → `addProduct()` / `updateProduct()` |
+| Klik Edit di baris | `click` | `openEditModal()` |
+| Klik Delete di baris | `click` | `openDeleteConfirm()` |
+| Konfirmasi hapus | `click` | `deleteProduct()` + `closeDeleteConfirm()` |
+| Mengetik di search | `input` | `applyFilters()` |
+| Ganti kategori | `change` | `applyFilters()` |
 
-#### 📌 Learning Note: cek pemahaman method array
+### Refactoring: `refreshUI()`
 
-**Pertanyaan:** dari `map`, `splice`, `find` — mana yang mengubah array asli, mana yang membuat array baru, mana yang mengembalikan satu object?
+**Kode saat ini:**
 
-**Jawaban user:** `splice` mengubah array asli, `find` mengembalikan satu object, `map` membuat array baru. **Benar semua.**
+```javascript
+// Bagian 12
+function refreshUI() {
+  // loadProducts() sengaja TIDAK dipanggil di sini.
+  saveProducts();
+  applyFilters();
+  updateStats();
+}
 
-**Ringkasan:**
+// Contoh pemakaian di addProduct
+products.push(newObject);
+// applyFilters();   ← kode lama, sekarang dikomentari
+// updateStats();    ← kode lama, sekarang dikomentari
+// saveProducts();   ← kode lama, sekarang dikomentari
+refreshUI();
+showToast("Product added successfully");
+```
 
-| Method | Kelompok | Contoh hasil |
-|---|---|---|
-| `splice` | mengubah array asli | array asli terpotong, return array item yang dibuang |
-| `map` | membuat array baru | `[1,2].map(n => n*2)` → `[2,4]` |
-| `find` | mengembalikan satu item | `{ id: 2, ... }` atau `undefined` |
+**Cara kerja**
+1. `saveProducts()` menyimpan `products` terbaru ke localStorage.
+2. `applyFilters()` menggambar ulang tabel sesuai pencarian & filter.
+3. `updateStats()` memperbarui kartu statistik.
 
-**Kesalahan umum**
-- Mengira `filter`/`map` mengubah array asli, lalu bingung kenapa data tidak berubah.
-- Mengira `sort`/`reverse` aman, padahal data asli ikut berubah.
-- Menyimpan hasil `forEach` atau `push` dengan harapan mendapat array.
-- Mengira `const` membuat array tidak bisa diubah. `const arr = [1]; arr.push(2);` tetap boleh — yang dilarang hanya `arr = [...]`.
-- Tertukar `slice` (memotong **salinan**, array asli aman) dengan `splice` (memotong **array asli**).
+**Kenapa dipakai di CRUD?**
+
+Sebelumnya `addProduct`, `deleteProduct`, dan `updateProduct` masing-masing menulis tiga pemanggilan yang sama (`applyFilters`, `updateStats`, `saveProducts`). Setelah refactoring, cukup satu `refreshUI()`. Kode lama tetap disimpan sebagai komentar di `script.js` supaya perubahannya bisa dibandingkan.
+
+**Kenapa `saveProducts()` boleh jalan sebelum `applyFilters()`?**
+
+`applyFilters()` hanya **membaca** `products` untuk menggambar tabel; ia tidak mengubah array. Jadi urutan simpan vs gambar tidak memengaruhi isi localStorage. Yang menentukan isi localStorage adalah kondisi `products` saat `saveProducts()` dipanggil.
+
+**Kenapa `loadProducts()` tidak boleh dimasukkan?**
+
+`loadProducts()` **mengganti** `products` dengan isi localStorage. Kalau `refreshUI()` dipanggil setelah data berubah dan di dalamnya ada `loadProducts()`, perubahan tadi akan tertimpa data lama sebelum sempat disimpan.
+
+Hasil simulasi dengan `loadProducts()` di dalam `refreshUI()`:
+
+```
+products.push({ id: 999, ... })
+refreshUI()   // loadProducts() -> products kembali 8 -> saveProducts() menyimpan 8
+produk id 999 masih ada? false
+```
+
+**Catatan**
+- Karena Program Start memanggil `refreshUI()` yang berisi `saveProducts()`, saat pertama kali dibuka (storage kosong) 8 dummy langsung tersimpan ke localStorage. Ini bukan error, tetapi mengubah perilaku: storage tidak lagi kosong sampai user mengubah data.
+- `refreshUI()` sekarang dipakai di Program Start dan di ketiga function CRUD.
 
 ---
 
 ## F. TODO Learning Guide
 
-> **Aturan main:** kerjakan berurutan. Setelah setiap TODO, simpan dan cek Console. Jika macet lebih dari 20–30 menit, minta **petunjuk**, bukan jawaban.
+> **Status:** semua level 1–7 sudah selesai. Bagian ini sekarang berfungsi sebagai panduan review: target tiap level, materi yang dipakai, dan hasil yang diharapkan.
 
 ### Level 1 — Display Products
 
@@ -3130,7 +3329,8 @@ Total Products = **8**, Total Stock = **203**, Low Stock = **4**. Angka-angka in
 - [x] Level 4 — Edit Products
 - [x] Level 5 — Search and Filter
 - [x] Level 6 — Dashboard Statistics
-- [ ] Level 7 — localStorage
+- [x] Level 7 — localStorage
+- [x] Refactoring — `refreshUI()`
 - [ ] Bonus — Tutup modal dengan klik overlay & tombol Escape
 
 ---
@@ -3191,6 +3391,10 @@ Bagian ini berisi **kode asli Stockify yang sudah selesai dikerjakan**, beserta 
 | 6.3 | `countLowStock()` | ✅ Selesai |
 | 6.4 | `updateStats()` | ✅ Selesai |
 | 6.5 | `applyFilters()` + `updateStats()` setelah data berubah | ✅ Selesai |
+| 7.1 | `saveProducts()` | ✅ Selesai |
+| 7.2 | `loadProducts()` | ✅ Selesai |
+| 7.3 | Pemanggilan `loadProducts()` & `saveProducts()` | ✅ Selesai |
+| — | Refactoring `refreshUI()` | ✅ Selesai |
 
 ---
 
@@ -4205,7 +4409,7 @@ function updateProduct(productId, productData) {
 
 #### 📌 Learning Note: dua cara memperbarui item (Cara A vs Cara B)
 
-Di `script.js`, **Cara B aktif** dan **Cara A disimpan sebagai komentar** tepat di bawahnya, supaya bisa dibandingkan. Jangan jalankan dua-duanya sekaligus.
+Di `script.js`, **Cara B yang aktif**. **Cara A didokumentasikan di sini** (tidak lagi disimpan sebagai komentar di file supaya kode tetap bersih).
 
 **Cara A (komentar) — ubah object-nya langsung:**
 ```javascript
@@ -4252,7 +4456,7 @@ showToast("Product updated");
 
 Hasil akhir **data sama**: produk yang diedit berisi nilai baru. Yang berbeda hanya **caranya**. Penjelasan konsep ada di [D.24](#24-object-modification).
 
-**Kalau mau mencoba Cara A:** komentari seluruh blok Cara B, lalu hapus `//` di blok Cara A. Setelah selesai, kembalikan lagi ke Cara B supaya sesuai dokumentasi.
+**Kalau mau mencoba Cara A:** ganti sementara blok `map()` di `updateProduct()` dengan kode Cara A di atas, tes, lalu kembalikan ke Cara B supaya sesuai dokumentasi.
 
 #### 📌 Learning Note: kenapa `products` bisa diubah padahal bukan parameter
 
@@ -4884,6 +5088,206 @@ Pertanyaan: kalau sedang mencari `"mouse"` lalu menghapus produk lain, apa yang 
 Inti jawaban user **benar**: tampilan tidak akan mengikuti filter, karena `renderProducts` tidak menjalankan `applyFilters`.
 
 Penjelasan lebih tepat: `renderProducts` tetap menggambar, tetapi yang digambar adalah **semua** `products` karena itulah array yang dikirim. Filter hanya ada di dalam `applyFilters()`. Selain itu `updateResultInfo` tidak dipanggil, sehingga teks jumlah hasil juga tidak ikut berubah.
+
+---
+
+### TODO 7.1 — `saveProducts()`
+
+**Lokasi:** `js/script.js`, bagian 11 (Level 7)
+
+**Tujuan:** menyimpan array `products` ke localStorage.
+
+**Kode**
+```javascript
+function saveProducts() {
+  // Tulis kode kamu di sini
+  const data = JSON.stringify(products);
+  localStorage.setItem(STORAGE_KEY, data);
+}
+```
+
+**Cara kerja**
+1. `JSON.stringify(products)` mengubah array of objects menjadi **string JSON**.
+2. `localStorage.setItem(STORAGE_KEY, data)` menyimpan string itu dengan key `"stockify-products"`.
+3. localStorage hanya menerima string, jadi object/array harus diubah dulu.
+
+**Kenapa perlu `JSON.stringify()`?**
+
+localStorage menyimpan pasangan key-value berupa **string**. Kalau array disimpan langsung, JavaScript mengubahnya menjadi `"[object Object],[object Object],..."` dan datanya rusak. `JSON.stringify()` menghasilkan teks yang masih menyimpan seluruh struktur, dan bisa dibaca kembali dengan `JSON.parse()`.
+
+**Hasil tes (simulasi)**
+
+| Yang dicek | Hasil |
+|---|---|
+| Key yang muncul | `"stockify-products"` ✅ |
+| Tipe value | `string` ✅ |
+| `JSON.parse()` hasilnya | array berisi 8 produk ✅ |
+| Produk pertama | id 1, Mechanical Keyboard, Electronics, 450000, 12 ✅ |
+
+**Catatan:** function ini dipanggil di TODO 7.3 — setelah data berubah di `addProduct`, `deleteProduct`, dan `updateProduct`.
+
+---
+
+### TODO 7.2 — `loadProducts()`
+
+**Lokasi:** `js/script.js`, bagian 11 (Level 7)
+
+**Tujuan:** membaca data dari localStorage saat halaman dibuka. Kalau belum ada data, tetap pakai dummy data.
+
+**Kode**
+```javascript
+function loadProducts() {
+  // Tulis kode kamu di sini
+  const data = localStorage.getItem(STORAGE_KEY);
+  if (data !== null) {
+    products = JSON.parse(data);
+  }
+}
+```
+
+**Cara kerja**
+1. `localStorage.getItem(STORAGE_KEY)` mengambil string dari localStorage. Kalau key belum pernah disimpan, hasilnya `null`.
+2. `if (data !== null)` hanya menjalankan proses berikutnya kalau memang ada data.
+3. `JSON.parse(data)` mengubah string JSON kembali menjadi array of objects.
+4. `products = ...` mengganti isi array. Ini boleh karena `products` dideklarasikan dengan `let`.
+5. Kalau hasilnya `null`, blok `if` dilewati, sehingga `products` tetap berisi dummy data.
+
+**Kenapa hasil `getItem()` harus dicek `null` dulu?**
+
+`JSON.parse(null)` memang tidak error (hasilnya `null`), tetapi `products` akan menjadi `null`. Setelah itu `products.length` atau `products.forEach` akan error. Pengecekan membuat aplikasi tetap memakai dummy data saat pertama kali dibuka.
+
+**Hasil tes (simulasi)**
+
+| Kondisi localStorage | Hasil |
+|---|---|
+| Kosong | `products.length` tetap `8` (dummy) ✅ |
+| Berisi 2 produk | `products` menjadi 2 produk tersimpan ✅ |
+
+**Catatan:** `loadProducts()` dipanggil **paling awal** di Program Start (TODO 7.3), sebelum `applyFilters()` dan `updateStats()`.
+
+---
+
+### TODO 7.3 — Memanggil `loadProducts()` dan `saveProducts()`
+
+**Lokasi:** `js/script.js`, Program Start + `addProduct`, `deleteProduct`, `updateProduct`
+
+**Tujuan:** data dimuat saat halaman dibuka dan disimpan setiap kali berubah.
+
+**Kode**
+```javascript
+// Program Start (paling atas)
+loadProducts();
+applyFilters();
+updateStats();
+
+// addProduct
+products.push(newObject);
+...
+saveProducts();
+
+// deleteProduct
+products = products.filter(...);
+...
+saveProducts();
+
+// updateProduct
+products = products.map(...);
+...
+saveProducts();
+```
+
+**Update setelah refactoring:** Program Start sekarang memanggil `loadProducts(); refreshUI();`. Lihat bagian **Refactoring: `refreshUI()`** di bawah.
+
+**Cara kerja**
+1. `loadProducts()` dijalankan paling awal. Kalau ada data tersimpan, `products` diganti dengan data itu; kalau tidak, dummy tetap dipakai.
+2. `applyFilters()` dan `updateStats()` baru dijalankan setelahnya, sehingga membaca data yang benar.
+3. Setiap function yang mengubah `products` memanggil `saveProducts()` di akhir, sehingga localStorage selalu sama dengan data di memori.
+
+**Kenapa `loadProducts()` harus paling awal?**
+
+Kalau ditaruh setelah `applyFilters()`, tabel sudah terlanjur digambar dengan dummy data. Setelah `loadProducts()` mengganti `products`, tampilan **tidak otomatis digambar ulang** — tabel tetap menampilkan dummy sampai ada event berikutnya. `updateStats()` juga bisa menampilkan angka yang tidak cocok dengan tabel.
+
+**Hasil tes (simulasi "refresh")**
+
+| Skenario | Hasil |
+|---|---|
+| Buka pertama, storage kosong | 8 dummy; storage langsung berisi 8 dummy karena `refreshUI()` memanggil `saveProducts()` saat start |
+| Tambah Gaming Mouse | storage berisi 9 produk |
+| Buka ulang | 9 baris, kartu 9, Gaming Mouse ada ✅ |
+| Hapus id 1 lalu buka ulang | 8 produk, id 1 tidak ada ✅ |
+| Update id 2 lalu buka ulang | harga 160000, stok 35 ✅ |
+
+**Learning Note — jawaban pertanyaan pemahaman (2026-12-05)**
+
+Pertanyaan: kalau `loadProducts()` dipanggil setelah `applyFilters()`, apa yang tampil?
+
+Jawaban user **benar**: data dummy terlanjur tampil. Penjelasan: `applyFilters()` menggambar tabel dari `products` saat itu (masih dummy). Setelah `loadProducts()` mengganti `products`, tidak ada render ulang, jadi tabel tetap dummy sampai event berikutnya.
+
+Pertanyaan kedua: kalau `saveProducts()` ditaruh **sebelum** `products.push(newObject)`, apa yang tersimpan?
+
+Jawaban user **benar**: object baru tidak ikut tersimpan. Penjelasan: `saveProducts()` membaca `products` **saat itu juga**. Kalau dipanggil sebelum `push`, array yang di-stringify masih berisi data lama. Urutannya harus: ubah data dulu → baru simpan.
+
+---
+
+### Refactoring: `refreshUI()`
+
+**Lokasi:** `js/script.js`, bagian 12 (Refresh UI); dipakai di bagian 6–8 (CRUD) dan bagian 14 (Program Start)
+
+**Kode asli user (setelah dipindah & dipakai di CRUD)**
+```javascript
+// Bagian 12
+function refreshUI() {
+  // loadProducts() sengaja TIDAK dipanggil di sini.
+  saveProducts();
+  applyFilters();
+  updateStats();
+}
+
+// Contoh di addProduct
+products.push(newObject);
+// Dulu tiga baris ini dipanggil terpisah:
+//   applyFilters();
+//   updateStats();
+//   saveProducts();
+// Diganti refreshUI() karena ketiganya selalu dipanggil berurutan
+// setelah products berubah.
+refreshUI();
+showToast("Product added successfully");
+```
+
+**Tujuan:** membungkus tiga langkah yang selalu berulang setelah data berubah, supaya cukup dipanggil sekali.
+
+**Cara kerja**
+1. `saveProducts()` menyimpan `products` terbaru ke localStorage.
+2. `applyFilters()` menggambar ulang tabel sesuai pencarian/filter aktif.
+3. `updateStats()` memperbarui kartu statistik.
+
+**Kenapa `saveProducts()` boleh jalan sebelum `applyFilters()`?**
+
+`applyFilters()` hanya **membaca** `products` untuk menggambar tabel; ia tidak mengubah array. Jadi urutan simpan vs gambar tidak memengaruhi isi localStorage. Yang menentukan isi localStorage adalah kondisi `products` saat `saveProducts()` dipanggil. Selama data sudah diubah (`push`/`filter`/`map`) sebelum `refreshUI()`, hasilnya sama.
+
+**Kenapa `loadProducts()` tidak boleh dimasukkan?**
+
+`loadProducts()` **mengganti** `products` dengan isi localStorage. Kalau `refreshUI()` dipanggil setelah data berubah dan di dalamnya ada `loadProducts()`, perubahan tadi akan tertimpa data lama sebelum sempat disimpan.
+
+Hasil simulasi dengan `loadProducts()` di dalam `refreshUI()`:
+
+```
+products.push({ id: 999, ... })
+refreshUI()   // loadProducts() -> products kembali 8 -> saveProducts() menyimpan 8
+produk id 999 masih ada? false
+```
+
+**Status saat ini (2026-12-05)**
+- `refreshUI()` dipakai di Program Start dan di `addProduct`, `deleteProduct`, `updateProduct`.
+- Kode lama di ketiga function CRUD tetap disimpan sebagai komentar beserta alasannya.
+- Karena Program Start memanggil `refreshUI()`, 8 dummy langsung tersimpan ke localStorage pada kunjungan pertama.
+
+**Learning Note — jawaban pertanyaan pemahaman (2026-12-05)**
+
+Pertanyaan: kenapa `applyFilters()` tidak bisa mengubah isi localStorage, walaupun dipanggil sebelum `saveProducts()`?
+
+Jawaban user: "karena filter-nya membaca dan mencari sesuai callback." **Arahnya benar.** Tambahan: `products.filter(callback)` mengembalikan array **baru** berisi item yang lolos callback; array `products` asli tidak diubah. `applyFilters()` hanya memakai hasil itu untuk `renderProducts()` dan tidak memanggil `saveProducts()`. localStorage baru berubah ketika `saveProducts()` dijalankan.
 
 ---
 
