@@ -2,6 +2,8 @@
 
 > Dashboard sederhana untuk mengelola inventaris barang, dibangun dengan HTML, CSS, dan Vanilla JavaScript.
 > Project ini adalah bagian dari portfolio sekaligus **modul belajar JavaScript pribadi**.
+>
+> **Live demo:** https://maulsz.github.io/stockify-inventory
 
 ---
 
@@ -78,8 +80,9 @@
 | 9 | Total stock statistics | ✅ Selesai (Level 6) |
 | 10 | Low stock indicator | ✅ Selesai (Level 6) |
 | 11 | Data tersimpan setelah refresh | ✅ Selesai (Level 7) |
+| 12 | Tutup modal via overlay & tombol Escape | ✅ Selesai (bonus) |
 
-> Status saat ini: **Level 1–7 selesai.** Produk bisa ditambah, dihapus, diedit, dicari, dan difilter; kartu statistik ikut berubah; data tetap tersimpan setelah refresh berkat localStorage. Berikutnya: refactoring & finalisasi.
+> Status saat ini: **Level 1–7, refactoring, dan bonus tutup modal selesai.** Produk bisa ditambah, dihapus, diedit, dicari, dan difilter; kartu statistik ikut berubah; data tetap tersimpan setelah refresh berkat localStorage.
 
 ---
 
@@ -1687,7 +1690,8 @@ Saat event terjadi, browser otomatis mengirim **object event** ke function liste
 | | Kegunaan |
 |---|---|
 | `event.preventDefault()` | Membatalkan perilaku bawaan browser |
-| `event.target` | Elemen yang memicu event |
+| `event.target` | Elemen yang memicu event (elemen yang benar-benar diklik) |
+| `event.currentTarget` | Elemen tempat listener dipasang |
 | `event.key` | Tombol keyboard yang ditekan (untuk `keydown`) |
 
 **Contoh**
@@ -1707,11 +1711,233 @@ form.addEventListener("submit", function (event) {
 
 **Penerapan di Stockify**
 - **TODO 2.7**: `handleFormSubmit(event)` wajib memanggil `event.preventDefault()`.
-- **Bonus**: `event.target === productModal` untuk mendeteksi klik di area gelap overlay. `event.key === "Escape"` untuk menutup modal dengan keyboard.
+- **Bonus**: `event.target === productModal` untuk mendeteksi klik di area gelap overlay. `event.key === "Escape"` untuk menutup modal dengan keyboard. Penjelasan lengkapnya ada di [event.target vs event.currentTarget](#eventtarget-vs-eventcurrenttarget).
 
 **Kesalahan umum**
 - Lupa `preventDefault()` pada form. Gejalanya: halaman berkedip dan produk baru langsung hilang.
 - Lupa menulis parameter `event`, lalu memanggil `event.preventDefault()` sehingga muncul error `event is not defined`.
+
+#### `event.target` vs `event.currentTarget`
+
+**Masalah yang diselesaikan:** ketika listener dipasang di elemen induk (misalnya overlay modal), kita perlu tahu apakah user mengklik induk itu sendiri atau salah satu elemen di dalamnya.
+
+**Analogi kelas:** bayangkan satu kelas dengan satu guru (elemen tempat listener dipasang). Saat ada siswa mengangkat tangan (event), guru itu yang menerima laporan (`currentTarget`), sedangkan siswa yang mengangkat tangan adalah `target`. Gurunya selalu sama; siswanya bisa berbeda.
+
+| | `event.target` | `event.currentTarget` |
+|---|---|---|
+| Arti | elemen tempat event **berawal** / yang benar-benar diklik | elemen yang **sedang menjalankan listener** |
+| Nilainya | berubah tergantung yang diklik | tetap, yaitu elemen tempat `addEventListener` dipasang |
+| Contoh di Stockify | `input`, `button`, atau `#product-modal` | selalu `#product-modal` |
+| Dipakai untuk | mengetahui objek yang diklik | membandingkan dengan `target` |
+
+**Contoh kecil dengan data lain**
+
+```html
+<div id="kartu">
+  <button id="beli">Beli</button>
+</div>
+```
+
+```javascript
+const kartu = document.querySelector("#kartu");
+
+kartu.addEventListener("click", function (event) {
+  console.log("target:", event.target.id);
+  console.log("currentTarget:", event.currentTarget.id);
+});
+```
+
+Hasil:
+
+| Klik di | `event.target.id` | `event.currentTarget.id` |
+|---|---|---|
+| Tombol Beli | `beli` | `kartu` |
+| Area kosong kartu | `kartu` | `kartu` |
+
+**Kenapa target bisa tombol, padahal listener-nya di kartu?**
+
+Karena **event bubbling**: event dimulai dari elemen yang diklik, lalu naik ke induknya.
+
+```
+Klik tombol:
+button#beli  →  div#kartu  →  body  →  html  →  document
+```
+
+Listener di `div#kartu` tetap menerima event yang naik itu. Saat listener berjalan:
+- `target` = `button#beli` (tempat event berawal)
+- `currentTarget` = `div#kartu` (tempat listener dipasang)
+
+**Penerapan di Stockify**
+
+```html
+<div class="modal-overlay" id="product-modal">  ← listener dipasang di sini
+  <div class="modal"> ... isi form ... </div>
+</div>
+```
+
+- Klik area gelap → `target` = `#product-modal` → `target === currentTarget` → tutup modal.
+- Klik input/judul/tombol → `target` = elemen itu, `currentTarget` tetap `#product-modal` → jangan tutup.
+
+**Kesalahan umum**
+- Mengira `target` selalu elemen tempat listener dipasang. Yang selalu sama adalah `currentTarget`.
+- Memakai `event.target === tombol` untuk tombol yang berisi ikon `<svg>`. Yang terdeteksi bisa `<path>` atau `<svg>`, bukan `<button>`. Solusi: `event.target.closest("button")` atau pasang listener langsung di tombol.
+
+**Cara mengingat**
+- `target` = **sasaran klik** (yang kena).
+- `currentTarget` = **tempat listener terpasang** (yang jaga).
+
+#### Kenapa pakai `===`? (identitas, bukan "termasuk")
+
+`===` membandingkan **dua nilai itu sama atau tidak**. Untuk elemen HTML, artinya: *apakah keduanya elemen yang sama persis?* Bukan *apakah elemen yang satu berada di dalam yang lain*.
+
+Struktur modal Stockify:
+
+```
+div#product-modal            ← currentTarget (tempat listener)
+└── div.modal
+    ├── div.modal-header
+    │   ├── h2#modal-title
+    │   └── button#close-modal-btn   ← target kalau klik X
+    │       └── svg > path
+    └── form
+        └── input#product-name       ← target kalau klik input
+```
+
+| Klik di | `event.target` | `event.currentTarget` | `target === currentTarget` |
+|---|---|---|---|
+| Area gelap | `div#product-modal` | `div#product-modal` | `true` → modal ditutup |
+| Input nama | `input#product-name` | `div#product-modal` | `false` → tetap terbuka |
+| Tombol X | `button#close-modal-btn` (atau `path` di dalamnya) | `div#product-modal` | `false` → cek overlay tidak menutup |
+
+**Tombol X tetap bisa menutup modal walau hasil `===` false**, karena tombol X punya **listener sendiri**:
+
+```javascript
+closeModalButton.addEventListener("click", closeProductModal);
+```
+
+Jadi ada dua jalur penutupan:
+1. Klik area gelap → lewat listener overlay + cek `target === currentTarget`.
+2. Klik tombol X → lewat listener tombol X.
+
+Kalau `if` di overlay dihapus, semua klik di dalam modal (termasuk input) akan menutup modal — karena listener overlay tetap menerima event yang naik dari elemen mana pun di dalamnya.
+
+#### 📌 Learning Note: pemahaman user (2026-12-06)
+
+**Pertanyaan:** kenapa `currentTarget` selalu `#product-modal`, walaupun yang diklik input atau judul?
+
+**Jawaban user:** `event.target` fokus ke satu elemen yang benar-benar diklik; `event.currentTarget` mengarah ke tempat listener dipasang. **Benar.** Sedikit koreksi istilah: `target` adalah elemen tempat klik **terjadi**, bukan "tempat kita klik listener". `currentTarget` adalah elemen yang memiliki listener yang sedang berjalan.
+
+#### Apa itu parameter `event`?
+
+Setiap kali sebuah event terjadi, browser membuat **object event**. Object ini berisi informasi tentang kejadian tersebut: elemen apa yang terlibat, tombol apa yang ditekan, dan sebagainya.
+
+`addEventListener` hanya **menyimpan** function. Saat event benar-benar terjadi, browser **memanggil** function itu dan menyodorkan object event sebagai **argumen pertama**:
+
+```javascript
+tombol.addEventListener("click", function (event) {
+  // event = object yang dibuat browser
+  console.log(event.target);
+});
+```
+
+**Poin penting:**
+
+- Nama `event` **bebas**, bukan keyword. Bisa `e`, `evt`, bahkan `apel`:
+
+```javascript
+document.addEventListener("keydown", function (apel) {
+  console.log(apel.key);   // tetap berfungsi
+});
+```
+
+- Yang menentukan isi object adalah **jenis event**-nya, bukan nama parameternya.
+- Kalau parameter tidak ditulis, object event tetap dikirim browser, tetapi tidak punya nama untuk diakses:
+
+```javascript
+document.addEventListener("keydown", function () {
+  // object event tetap ada, tapi tidak bisa diakses
+});
+```
+
+- Arrow function sama saja: `(event) => { ... }`.
+
+Isi object berbeda tergantung event:
+
+| Event | Properti yang sering dipakai |
+|---|---|
+| `click` | `target`, `currentTarget` |
+| `keydown` | `key`, `ctrlKey`, `shiftKey` |
+| `submit` | `target`, `preventDefault()` |
+
+#### Kenapa hampir semua listener punya parameter `event`?
+
+Karena **browser selalu mengirim satu argumen** saat memanggil callback: object event. Parameter `event` adalah cara kita **menerima** kiriman itu.
+
+Secara konsep, yang kita tulis:
+
+```javascript
+tombol.addEventListener("click", function (event) {
+  console.log(event.target);
+});
+```
+
+Kurang lebih begini yang dilakukan browser saat tombol diklik:
+
+```javascript
+callback(objectEvent);   // browser memanggil function kita + mengirim object event
+```
+
+Kalau function kita punya parameter, object itu masuk ke parameter tersebut. Kalau tidak punya parameter, object tetap dikirim — hanya saja tidak ada nama untuk mengaksesnya.
+
+**Buktinya ada di Stockify sendiri.** Dua listener ini **tidak** punya parameter `event`, dan tetap berjalan:
+
+```javascript
+closeModalButton.addEventListener("click", closeProductModal);
+searchInput.addEventListener("input", applyFilters);
+```
+
+`closeProductModal()` dan `applyFilters()` memang tidak butuh info kejadian — mereka cuma perlu dijalankan. Browser tetap mengirim object event, tapi function-nya mengabaikannya.
+
+**Jadi, parameter `event` itu opsional:**
+
+| Kebutuhan | Perlu parameter? |
+|---|---|
+| Cuma menjalankan function (tutup modal, render ulang) | ❌ tidak perlu |
+| Butuh tahu elemen yang diklik (`target`) | ✅ perlu |
+| Butuh tahu tombol keyboard (`key`) | ✅ perlu |
+| Butuh `preventDefault()` | ✅ perlu |
+
+**Analogi kurir:**
+
+- Browser = kurir yang mengantar paket.
+- Object event = paketnya.
+- Parameter `event` = nama penerima di depan pintu.
+
+Kalau kamu menulis nama penerima, paket bisa diterima dan dibuka. Kalau tidak, paket tetap datang — cuma tidak ada nama untuk memanggilnya.
+
+> **Penting:** `event` bukan variabel ajaib yang selalu ada. Kalau parameter-nya tidak ditulis tetapi di dalam function kamu memakai `event`, hasilnya `ReferenceError: event is not defined`.
+
+#### Kenapa `keydown`, bukan `keyup` atau `keypress`?
+
+| Event | Kapan berjalan | Untuk Escape |
+|---|---|---|
+| `keydown` | saat tombol **mulai ditekan** | ✅ paling cepat dan konsisten |
+| `keyup` | saat tombol **dilepas** | bisa, tetapi aksi baru terjadi setelah tombol dilepas |
+| `keypress` | saat **karakter** dihasilkan | ❌ tidak berjalan untuk Escape, dan sudah deprecated |
+
+Escape bukan karakter yang bisa diketik, jadi `keypress` tidak cocok. `keyup` juga bisa dipakai, tetapi `keydown` memberi respons paling langsung.
+
+**Kenapa listener-nya di `document`?** Karena Escape bisa ditekan saat fokus ada di mana saja: di input, di tombol, atau di halaman. Kalau listener dipasang di `productModal`, event keyboard hanya tertangkap kalau fokus sedang berada di dalam modal.
+
+#### 📌 Learning Note: pemahaman user (2026-12-06)
+
+**Pertanyaan:** kenapa listener Escape dipasang di `document`, bukan di `productModal`?
+
+**Jawaban user:** "karena tombol bisa ditekan kapan saja." **Benar.** Tambahan: `keydown` hanya sampai ke elemen yang sedang fokus beserta induk-induknya. `document` adalah induk paling atas, jadi selalu menerima event keyboard.
+
+**Pertanyaan:** kalau `event.key === "Escape"` diganti menjadi `event.target === "Escape"`, apakah jalan?
+
+**Jawaban user:** tidak jalan, karena `event.target` melihat apa yang diklik, sedangkan `event.key` melihat tombol keyboard yang ditekan. **Benar.** Tambahan: `target` berisi **elemen** (object), sedangkan `key` berisi **string** seperti `"Escape"`. Membandingkan elemen dengan string selalu `false`, jadi modal tidak akan pernah tertutup lewat Escape.
 
 ---
 
@@ -3333,7 +3559,7 @@ Total Products = **8**, Total Stock = **203**, Low Stock = **4**. Angka-angka in
 - [x] Level 6 — Dashboard Statistics
 - [x] Level 7 — localStorage
 - [x] Refactoring — `refreshUI()`
-- [ ] Bonus — Tutup modal dengan klik overlay & tombol Escape
+- [x] Bonus — Tutup modal dengan klik overlay & tombol Escape
 
 ---
 
@@ -3397,6 +3623,7 @@ Bagian ini berisi **kode asli Stockify yang sudah selesai dikerjakan**, beserta 
 | 7.2 | `loadProducts()` | ✅ Selesai |
 | 7.3 | Pemanggilan `loadProducts()` & `saveProducts()` | ✅ Selesai |
 | — | Refactoring `refreshUI()` | ✅ Selesai |
+| — | Bonus: tutup modal (overlay + Escape) | ✅ Selesai |
 
 ---
 
@@ -4237,7 +4464,7 @@ Produk memang sudah hilang dari tabel, tapi tanpa toast user tidak mendapat konf
 
 ### TODO 3.6 — Listener tombol pada dialog konfirmasi
 
-**Lokasi:** `js/script.js`, bagian 12 (Event Listeners)
+**Lokasi:** `js/script.js`, bagian 13 (Event Listeners)
 
 **Kode**
 ```javascript
@@ -4759,7 +4986,7 @@ Kode yang sekarang tidak salah, hanya lebih panjang.
 
 ### TODO 5.3 — Listener search & filter
 
-**Lokasi:** `js/script.js`, bagian 12 (Event Listeners)
+**Lokasi:** `js/script.js`, bagian 13 (Event Listeners)
 
 **Tujuan:** menjalankan `applyFilters()` otomatis saat pengguna mengetik atau mengganti kategori.
 
@@ -5294,6 +5521,61 @@ produk id 999 masih ada? false
 Pertanyaan: kenapa `applyFilters()` tidak bisa mengubah isi localStorage, walaupun dipanggil sebelum `saveProducts()`?
 
 Jawaban user: "karena filter-nya membaca dan mencari sesuai callback." **Arahnya benar.** Tambahan: `products.filter(callback)` mengembalikan array **baru** berisi item yang lolos callback; array `products` asli tidak diubah. `applyFilters()` hanya memakai hasil itu untuk `renderProducts()` dan tidak memanggil `saveProducts()`. localStorage baru berubah ketika `saveProducts()` dijalankan.
+
+---
+
+### Bonus — Tutup modal: klik overlay & tombol Escape
+
+**Lokasi:** `js/script.js`, bagian 13 (Event Listeners)
+
+**Kode asli user**
+```javascript
+// Klik area gelap (overlay)
+productModal.addEventListener("click", function (event) {
+  if (event.target === event.currentTarget) {
+    closeProductModal();
+  }
+});
+
+// Tombol Escape
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    closeProductModal();
+  }
+});
+```
+
+**Alur klik overlay**
+1. Modal sedang terbuka (punya class `is-open`).
+2. Klik di mana pun di dalam modal memicu listener overlay, karena event **bubbling** naik dari elemen yang diklik.
+3. Saat listener berjalan: `event.target` = elemen yang benar-benar diklik, `event.currentTarget` = `#product-modal`.
+4. Kalau keduanya sama, berarti yang diklik memang area gelap → `closeProductModal()`.
+5. Kalau berbeda (input, judul, tombol), `if` dilewati → modal tetap terbuka.
+
+**Alur tombol Escape**
+1. Listener dipasang di `document`, jadi menangkap `keydown` dari mana pun.
+2. `event.key` berisi nama tombol yang ditekan.
+3. Hanya `"Escape"` yang masuk ke `if`; tombol lain diabaikan.
+4. `closeProductModal()` menutup modal sekaligus mereset form dan mode Add/Edit.
+
+**Kenapa harus ada pengecekan (`if`) di dua tempat itu?**
+
+- Tanpa `if` di overlay: semua klik di dalam modal (termasuk saat mengetik di input) akan menutup modal.
+- Tanpa `if` di `keydown`: semua tombol (huruf, Enter, Backspace) akan menutup modal.
+
+**Hasil verifikasi (Chrome headless, 2026-12-06)**
+
+| Aksi | Hasil |
+|---|---|
+| Buka modal → klik area gelap | modal tertutup |
+| Buka modal → klik input / judul | modal tetap terbuka |
+| Buka modal → tekan `Escape` | modal tertutup |
+| Buka modal → tekan `Enter` atau huruf | modal tetap terbuka |
+| Tekan `Escape` saat modal sudah tertutup | tidak error |
+
+**Learning Note**
+- Pertanyaan: kenapa listener Escape di `document`, bukan `productModal`? Jawaban user: "karena tombol bisa ditekan kapan saja." **Benar.** `document` adalah induk paling atas, jadi selalu menerima event keyboard dari elemen mana pun yang sedang fokus.
+- `(event) => { ... }` (arrow function) dan `function (event) { ... }` berperilaku sama di sini. Nama `event` hanya konvensi; nama lain juga boleh.
 
 ---
 

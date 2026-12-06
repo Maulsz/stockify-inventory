@@ -564,6 +564,28 @@ confirmDeleteButton.addEventListener("click", function () {
 // Pencarian & filter
 searchInput.addEventListener("input", applyFilters);
 categoryFilter.addEventListener("change", applyFilters);
+// Close modal lewat overlay
+
+// Tes: membedakan target dan currentTarget
+productModal.addEventListener("click", function (event) {
+  // event.target = elemen yang benar-benar diklik (bisa overlay, input, atau tombol).
+  // event.currentTarget = elemen tempat listener ini dipasang, yaitu #product-modal.
+  // console.log("target:", event.target);
+  // console.log("currentTarget:", event.currentTarget);
+
+  if (event.target === event.currentTarget) {
+    // === mengecek elemen yang sama persis, bukan "termasuk di dalam".
+    // Jadi klik input/judul (target-nya elemen lain) tidak ikut menutup modal.
+    closeProductModal();
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  // console.log(event.key);
+  if (event.key === "Escape") {
+    closeProductModal();
+  }
+});
 
 /* ==========================================================
    14. PROGRAM START
