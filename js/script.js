@@ -587,6 +587,12 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
+// document.addEventListener("keydown", (event) => {
+//   console.log(event);
+//   console.log(event.constructor.name);
+//   console.log(event.type);
+// });
+
 /* ==========================================================
    14. PROGRAM START
    Kode di bagian ini langsung dijalankan saat halaman dibuka.

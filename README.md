@@ -1915,7 +1915,91 @@ searchInput.addEventListener("input", applyFilters);
 
 Kalau kamu menulis nama penerima, paket bisa diterima dan dibuka. Kalau tidak, paket tetap datang — cuma tidak ada nama untuk memanggilnya.
 
-> **Penting:** `event` bukan variabel ajaib yang selalu ada. Kalau parameter-nya tidak ditulis tetapi di dalam function kamu memakai `event`, hasilnya `ReferenceError: event is not defined`.
+> **Penting:** `event` bukan variabel global ajaib yang selalu tersedia. Kalau parameter-nya tidak ditulis tetapi di dalam function kamu memakai `event`, hasilnya `ReferenceError: event is not defined`.
+
+#### Jadi `event` itu parameter, variabel, atau object?
+
+Jawabannya: **parameter yang nilainya object**.
+
+| Istilah | Penjelasan |
+|---|---|
+| Parameter | Nama yang ditulis di daftar parameter function, misalnya `function (event)` |
+| Variabel | Di dalam function, parameter dipakai persis seperti variabel lokal |
+| Object | Nilai yang disimpan di parameter itu: object event buatan browser |
+
+Analogi dengan variabel biasa:
+
+```javascript
+let skor = 80;
+//  skor  = nama variabel
+//  80    = nilai (number)
+```
+
+```javascript
+function (event) {
+  // event = nama parameter (di dalam function berlaku seperti variabel)
+  // isinya = nilai (object event)
+}
+```
+
+Jadi `event` **bukan** object itu sendiri. `event` adalah **nama wadahnya**; object-nya ada di dalam wadah itu.
+
+**Object event mewakili apa?** Object ini adalah **laporan tentang kejadian** yang baru terjadi, bukan kejadiannya. Isinya informasi seperti:
+
+| Property | Isi |
+|---|---|
+| `event.type` | Jenis event: `"click"`, `"keydown"`, `"submit"` |
+| `event.target` | Elemen tempat event terjadi |
+| `event.currentTarget` | Elemen tempat listener dipasang |
+| `event.key` | Nama tombol (khusus keyboard) |
+| `event.timeStamp` | Waktu kejadian |
+
+Bisa dibuktikan di Console:
+
+```javascript
+document.addEventListener("keydown", function (event) {
+  console.log(typeof event);            // "object"
+  console.log(event.constructor.name);  // "KeyboardEvent"
+  console.log(event.type);              // "keydown"
+});
+```
+
+Klik menghasilkan `PointerEvent`, submit menghasilkan `SubmitEvent`. Semuanya **object**, hanya jenisnya berbeda sesuai kejadian.
+
+#### Kenapa bisa tanpa parameter, dan kenapa bisa dengan parameter?
+
+**Mekanisme JavaScript:** sebuah function boleh dipanggil dengan **argumen lebih banyak** daripada jumlah parameternya. Kelebihan argumen diabaikan.
+
+```javascript
+function sapa(nama) {
+  console.log(nama);
+}
+
+sapa("Budi", "Siti");   // "Budi" — argumen kedua diabaikan
+```
+
+Browser memanggil callback dengan **satu argumen**: object event.
+
+| Callback yang kita tulis | Yang terjadi |
+|---|---|
+| `function (event) { ... }` | object event masuk ke parameter `event` |
+| `function () { ... }` | object event tetap dikirim, tetapi diabaikan karena tidak ada parameter |
+
+Jadi bukan "event-nya hilang". Event-nya tetap dikirim; kita hanya tidak menyediakan nama untuk menerimanya.
+
+> **`event` bukan daftar listener.** Daftar listener disimpan browser di balik layar. Object event adalah **laporan satu kejadian** yang baru saja terjadi.
+
+#### Kapan parameter `event` perlu ditulis, kapan tidak?
+
+| Situasi | Perlu parameter? | Contoh di Stockify |
+|---|---|---|
+| Function hanya menjalankan aksi tetap | ❌ tidak | `closeProductModal`, `applyFilters` |
+| Butuh tahu elemen yang diklik | ✅ perlu | cek `event.target === event.currentTarget` |
+| Butuh tombol keyboard | ✅ perlu | `event.key === "Escape"` |
+| Butuh membatalkan perilaku browser | ✅ perlu | `event.preventDefault()` di submit form |
+| Satu listener dipakai untuk banyak tombol | ✅ perlu | baca `event.target.dataset.id` |
+
+Kalau parameter ditulis tetapi tidak dipakai, kodenya tetap jalan — hanya saja membingungkan pembaca. Lebih baik dihilangkan.
 
 #### Kenapa `keydown`, bukan `keyup` atau `keypress`?
 
