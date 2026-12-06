@@ -138,6 +138,8 @@ location.reload();
 
 Setelah key dihapus, `loadProducts()` mendapat `null`, sehingga `products` tetap berisi dummy. `refreshUI()` kemudian menyimpan dummy itu kembali ke localStorage.
 
+> **Penting:** array kosong `[]` **bukan** `null`. Selama key `stockify-products` masih ada (walaupun isinya `[]`), dummy tidak akan dipakai.
+
 ---
 
 ## C. Project Structure
@@ -5226,6 +5228,10 @@ Jawaban user **benar**: data dummy terlanjur tampil. Penjelasan: `applyFilters()
 Pertanyaan kedua: kalau `saveProducts()` ditaruh **sebelum** `products.push(newObject)`, apa yang tersimpan?
 
 Jawaban user **benar**: object baru tidak ikut tersimpan. Penjelasan: `saveProducts()` membaca `products` **saat itu juga**. Kalau dipanggil sebelum `push`, array yang di-stringify masih berisi data lama. Urutannya harus: ubah data dulu → baru simpan.
+
+Pertanyaan ketiga: kalau localStorage berisi `[]`, kenapa `loadProducts()` tidak mengembalikan 8 dummy?
+
+Jawaban user: karena data diambil dari localStorage, dan dummy sudah ikut tersimpan di sana. **Arahnya benar, dengan satu koreksi:** saat itu isi localStorage bukan dummy lagi, melainkan `[]` (hasil `saveProducts()` setelah semua produk dihapus). Yang menentukan dummy dipakai atau tidak adalah pengecekan `data !== null`: karena `[]` **bukan** `null`, blok `if` tetap jalan dan `products = JSON.parse("[]")` menghasilkan array kosong. Dummy hanya dipakai kalau key belum ada (`getItem` → `null`).
 
 ---
 
